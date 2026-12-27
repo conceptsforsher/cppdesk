@@ -26,9 +26,10 @@ in CI at the same time.
 
 ## Status
 
-`M01` (this scaffold): modern protobuf schemas (1 355 lines) and the first
-foundation slice of `libs/hbb_common` (`lib`, `bytes_codec`, `compress`, `mem`,
-`sh`, `log_throttle`, `rx_probe`) with upstream-derived tests.
+`M01` (done): modern protobuf schemas (1 355 lines), the first foundation slice
+of `libs/hbb_common` (`lib`, `bytes_codec`, `compress`, `mem`, `sh`,
+`log_throttle`, `rx_probe`), generated `base` option keys and `KeyboardMode`,
+with upstream-derived tests.
 
 The progress table and the module-by-module plan live in `MODERN.md` at the
 repository root. Nothing here claims feature parity yet.

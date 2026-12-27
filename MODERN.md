@@ -26,8 +26,8 @@ the same order of magnitude; progress is measured against the table below.
 
 | # | Scope | Upstream refs | Status |
 |---|---|---|---|
-| M01 | Modern protos + `hbb_common` foundation (`lib`, `bytes_codec`, `compress`, `mem`, `sh`, `log_throttle`, `rx_probe`) | `libs/base/protos/*`, `libs/hbb_common/src/*` | **in progress** |
-| M02 | `hbb_common` config, password security, fingerprint, verifier | `config.rs` 3 884, `password_security.rs` 651, `fingerprint.rs` 381, `verifier.rs` 257 | pending |
+| M01 | Modern protos + `hbb_common` foundation (`lib`, `bytes_codec`, `compress`, `mem`, `sh`, `log_throttle`, `rx_probe`) + `base` keys/KeyboardMode | `libs/base/protos/*`, `libs/hbb_common/src/*`, `libs/base/src/config/keys.rs`, `keyboard.rs` | **done** (18/18 CI jobs green, run #76) |
+| M02 | `hbb_common` config, password security, fingerprint, verifier | `config.rs` 3 884, `password_security.rs` 651, `fingerprint.rs` 381, `verifier.rs` 257 | **in progress** |
 | M03 | `hbb_common` transport: tcp/udp/stream/socket_client/proxy/tls/websocket | 3 600+ | pending |
 | M04 | `hbb_common` webrtc + `libs/base` (fs, config/keys, platform probes) | 2 844 + 5 800 | pending |
 | M05 | `src` foundation: main/core_main/common/config/ipc/rendezvous | ~15 000 | pending |
@@ -48,6 +48,11 @@ the same order of magnitude; progress is measured against the table below.
   `mem.cpp` (aligned buffers), `sh.cpp`, `log_throttle.cpp`, `rx_probe.cpp`.
 - `modern/tests/test_hbb_common.cpp`: upstream `#[cfg(test)]` cases ported
   one-for-one, plus the compress limit tests.
+- `modern/include/base/config/keys.hpp` (generated from `keys.rs` +
+  `hbb_common` keys module, 166 + 34 constants, 4 option-key arrays) and
+  `modern/include/base/keyboard.hpp` + `libs/base/src/keyboard.cpp`
+  (`KeyboardMode` Display/FromStr/iter parity), tested in
+  `modern/tests/test_base.cpp`.
 - CI job `modern` builds and runs it alongside the 2021 job.
 
 ## Rules

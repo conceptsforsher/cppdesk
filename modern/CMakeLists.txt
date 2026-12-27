@@ -60,6 +60,7 @@ add_library(hbb_common_modern STATIC
     libs/hbb_common/src/sh.cpp
     libs/hbb_common/src/log_throttle.cpp
     libs/hbb_common/src/rx_probe.cpp
+    libs/base/src/keyboard.cpp
     ${PB_SRCS}
 )
 target_include_directories(hbb_common_modern
@@ -78,3 +79,7 @@ include(CTest)
 add_executable(test_hbb_common_modern tests/test_hbb_common.cpp)
 target_link_libraries(test_hbb_common_modern PRIVATE hbb_common_modern)
 add_test(NAME test_hbb_common_modern COMMAND test_hbb_common_modern)
+
+add_executable(test_base_modern tests/test_base.cpp)
+target_link_libraries(test_base_modern PRIVATE hbb_common_modern)
+add_test(NAME test_base_modern COMMAND test_base_modern)
