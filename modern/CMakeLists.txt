@@ -146,3 +146,7 @@ add_test(NAME test_proxy_modern COMMAND test_proxy_modern)
 add_executable(test_fs_security_modern tests/test_fs_security.cpp)
 target_link_libraries(test_fs_security_modern PRIVATE hbb_common_modern)
 add_test(NAME test_fs_security_modern COMMAND test_fs_security_modern)
+
+add_executable(test_fs_listing_modern tests/test_fs_listing.cpp)
+target_link_libraries(test_fs_listing_modern PRIVATE hbb_common_modern)
+add_test(NAME test_fs_listing_modern COMMAND test_fs_listing_modern)
