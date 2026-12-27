@@ -33,7 +33,7 @@ jobs:
         run: |
           set -o pipefail
           cmake --build build --parallel 3 2>&1 | tee /tmp/build.log || {
-            tail -n 30 /tmp/build.log | while IFS= read -r line; do echo "::error::$line"; done
+            grep -E "error:|fatal error:|undefined reference|FAILED:|ld returned" /tmp/build.log | head -n 10 | while IFS= read -r line; do echo "::error::$line"; done
             exit 1
           }
 
@@ -41,7 +41,7 @@ jobs:
         run: |
           set -o pipefail
           ctest --test-dir build --output-on-failure --timeout 60 2>&1 | tee /tmp/test.log || {
-            tail -n 30 /tmp/test.log | while IFS= read -r line; do echo "::error::$line"; done
+            grep -E "FAIL|Failed|Timeout|SegFault|Aborted|tests failed" /tmp/test.log | head -n 10 | while IFS= read -r line; do echo "::error::$line"; done
             exit 1
           }
 

@@ -114,7 +114,7 @@ struct Encoder::Impl {
 
 Encoder::Encoder(const Config& config, uint32_t num_threads)
     : impl_(std::make_unique<Impl>()), width_(config.width), height_(config.height) {
-    vpx_codec_iface_t* iface =
+    auto* iface =
         (config.codec == VideoCodecId::VP8) ? vpx_codec_vp8_cx() : vpx_codec_vp9_cx();
     if (!iface) {
         throw std::runtime_error("vpx encoder interface unavailable");
@@ -194,7 +194,7 @@ struct Decoder::Impl {
 };
 
 Decoder::Decoder(VideoCodecId codec, uint32_t num_threads) : impl_(std::make_unique<Impl>()) {
-    vpx_codec_iface_t* iface =
+    auto* iface =
         (codec == VideoCodecId::VP8) ? vpx_codec_vp8_dx() : vpx_codec_vp9_dx();
     if (!iface) {
         throw std::runtime_error("vpx decoder interface unavailable");
