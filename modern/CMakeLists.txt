@@ -61,6 +61,7 @@ add_library(hbb_common_modern STATIC
     libs/hbb_common/src/toml.cpp
     libs/hbb_common/src/config.cpp
     libs/hbb_common/src/password_security.cpp
+    libs/hbb_common/src/tls_verifier.cpp
     libs/hbb_common/src/log_throttle.cpp
     libs/hbb_common/src/rx_probe.cpp
     libs/base/src/keyboard.cpp
@@ -86,6 +87,9 @@ endif()
 target_include_directories(hbb_common_modern PRIVATE ${SODIUM_INCLUDE_DIR})
 target_link_libraries(hbb_common_modern PRIVATE ${SODIUM_LIBRARY})
 
+find_package(OpenSSL REQUIRED)
+target_link_libraries(hbb_common_modern PUBLIC OpenSSL::SSL OpenSSL::Crypto)
+
 include(CTest)
 add_executable(test_hbb_common_modern tests/test_hbb_common.cpp)
 target_link_libraries(test_hbb_common_modern PRIVATE hbb_common_modern)
@@ -102,3 +106,7 @@ add_test(NAME test_config_modern COMMAND test_config_modern)
 add_executable(test_password_security_modern tests/test_password_security.cpp)
 target_link_libraries(test_password_security_modern PRIVATE hbb_common_modern)
 add_test(NAME test_password_security_modern COMMAND test_password_security_modern)
+
+add_executable(test_tls_verifier_modern tests/test_tls_verifier.cpp)
+target_link_libraries(test_tls_verifier_modern PRIVATE hbb_common_modern)
+add_test(NAME test_tls_verifier_modern COMMAND test_tls_verifier_modern)
