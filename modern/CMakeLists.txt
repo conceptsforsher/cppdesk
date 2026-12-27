@@ -58,6 +58,8 @@ add_library(hbb_common_modern STATIC
     libs/hbb_common/src/compress.cpp
     libs/hbb_common/src/mem.cpp
     libs/hbb_common/src/sh.cpp
+    libs/hbb_common/src/toml.cpp
+    libs/hbb_common/src/config.cpp
     libs/hbb_common/src/log_throttle.cpp
     libs/hbb_common/src/rx_probe.cpp
     libs/base/src/keyboard.cpp
@@ -75,6 +77,14 @@ endif()
 target_include_directories(hbb_common_modern PRIVATE ${ZSTD_INCLUDE_DIR})
 target_link_libraries(hbb_common_modern PRIVATE ${ZSTD_LIBRARY})
 
+find_path(SODIUM_INCLUDE_DIR NAMES sodium.h)
+find_library(SODIUM_LIBRARY NAMES sodium)
+if(NOT SODIUM_INCLUDE_DIR OR NOT SODIUM_LIBRARY)
+    message(FATAL_ERROR "libsodium dev files not found (need sodium.h + libsodium)")
+endif()
+target_include_directories(hbb_common_modern PRIVATE ${SODIUM_INCLUDE_DIR})
+target_link_libraries(hbb_common_modern PRIVATE ${SODIUM_LIBRARY})
+
 include(CTest)
 add_executable(test_hbb_common_modern tests/test_hbb_common.cpp)
 target_link_libraries(test_hbb_common_modern PRIVATE hbb_common_modern)
@@ -83,3 +93,7 @@ add_test(NAME test_hbb_common_modern COMMAND test_hbb_common_modern)
 add_executable(test_base_modern tests/test_base.cpp)
 target_link_libraries(test_base_modern PRIVATE hbb_common_modern)
 add_test(NAME test_base_modern COMMAND test_base_modern)
+
+add_executable(test_config_modern tests/test_config.cpp)
+target_link_libraries(test_config_modern PRIVATE hbb_common_modern)
+add_test(NAME test_config_modern COMMAND test_config_modern)
