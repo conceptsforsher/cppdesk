@@ -72,6 +72,7 @@ add_library(hbb_common_modern STATIC
     libs/hbb_common/src/log_throttle.cpp
     libs/hbb_common/src/rx_probe.cpp
     libs/base/src/keyboard.cpp
+    libs/base/src/fs.cpp
     ${PB_SRCS}
 )
 target_include_directories(hbb_common_modern
@@ -141,3 +142,7 @@ add_test(NAME test_socket_client_modern COMMAND test_socket_client_modern)
 add_executable(test_proxy_modern tests/test_proxy.cpp)
 target_link_libraries(test_proxy_modern PRIVATE hbb_common_modern)
 add_test(NAME test_proxy_modern COMMAND test_proxy_modern)
+
+add_executable(test_fs_security_modern tests/test_fs_security.cpp)
+target_link_libraries(test_fs_security_modern PRIVATE hbb_common_modern)
+add_test(NAME test_fs_security_modern COMMAND test_fs_security_modern)
