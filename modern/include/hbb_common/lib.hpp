@@ -38,6 +38,20 @@ using ResultType = T;
 // `tokio::time::sleep(Duration::from_secs_f32(sec))` parity (blocking here).
 void sleep(float sec);
 
+// `std::net::SocketAddr` parity for the resolved first address used by
+// listener/socket creation (family kept so bind() picks the right one).
+struct ResolvedAddr {
+    int family = 0;  // AF_INET / AF_INET6
+    std::string ip;
+    uint16_t port = 0;
+};
+
+// `host.to_socket_addrs()` first result; throws on resolution failure.
+ResolvedAddr to_socket_addr(const std::string& host);
+std::string to_string(const ResolvedAddr& addr);
+// socket2 `new_socket` parity: create + optional reuse + bind; throws.
+int new_socket(const ResolvedAddr& addr, bool tcp, bool reuse);
+
 // Socket address with 16 raw address bytes (IPv4 uses the first four).
 struct SocketAddr {
     bool is_v6 = false;

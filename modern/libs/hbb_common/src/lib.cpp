@@ -1,7 +1,10 @@
 #include <hbb_common/lib.hpp>
 
 #include <arpa/inet.h>
+#include <fcntl.h>
+#include <netdb.h>
 #include <netinet/in.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -14,6 +17,7 @@
 #include <random>
 #include <regex>
 #include <stdexcept>
+#include <system_error>
 #include <thread>
 
 namespace hbb_common {
@@ -322,6 +326,96 @@ void init_log(bool is_async, const std::string& name) {
     (void)is_async;
     (void)name;
     // flexi_logger/env_logger are not ported yet (see MODERN.md).
+}
+
+ResolvedAddr to_socket_addr(const std::string& host) {
+    const size_t colon = host.rfind(':');
+    if (colon == std::string::npos || colon == 0 || colon + 1 >= host.size()) {
+        throw std::runtime_error("Failed to solve " + host);
+    }
+    const std::string node = host.substr(0, colon);
+    const std::string service = host.substr(colon + 1);
+    struct addrinfo hints {};
+    hints.ai_family = AF_UNSPEC;
+    hints.ai_socktype = SOCK_STREAM;
+    struct addrinfo* list = nullptr;
+    if (::getaddrinfo(node.c_str(), service.c_str(), &hints, &list) != 0 || list == nullptr) {
+        if (list != nullptr) ::freeaddrinfo(list);
+        throw std::runtime_error("Failed to solve " + host);
+    }
+    ResolvedAddr out;
+    out.family = list->ai_family;
+    char ip[INET6_ADDRSTRLEN] = {};
+    if (list->ai_family == AF_INET) {
+        const auto* sa = reinterpret_cast<const struct sockaddr_in*>(list->ai_addr);
+        ::inet_ntop(AF_INET, &sa->sin_addr, ip, sizeof ip);
+        out.port = ntohs(sa->sin_port);
+    } else if (list->ai_family == AF_INET6) {
+        const auto* sa = reinterpret_cast<const struct sockaddr_in6*>(list->ai_addr);
+        ::inet_ntop(AF_INET6, &sa->sin6_addr, ip, sizeof ip);
+        out.port = ntohs(sa->sin6_port);
+    } else {
+        ::freeaddrinfo(list);
+        throw std::runtime_error("Failed to solve " + host);
+    }
+    ::freeaddrinfo(list);
+    out.ip = ip;
+    return out;
+}
+
+std::string to_string(const ResolvedAddr& addr) {
+    if (addr.family == AF_INET6) {
+        return "[" + addr.ip + "]:" + std::to_string(addr.port);
+    }
+    return addr.ip + ":" + std::to_string(addr.port);
+}
+
+int new_socket(const ResolvedAddr& addr, bool tcp, bool reuse) {
+#if defined(SOCK_CLOEXEC)
+    const int fd = ::socket(addr.family, (tcp ? SOCK_STREAM : SOCK_DGRAM) | SOCK_CLOEXEC, 0);
+#else
+    const int fd = ::socket(addr.family, tcp ? SOCK_STREAM : SOCK_DGRAM, 0);
+    if (fd >= 0) ::fcntl(fd, F_SETFD, FD_CLOEXEC);
+#endif
+    if (fd < 0) throw std::system_error(errno, std::generic_category(), "socket");
+    auto fail = [fd](const char* what) {
+        const int err = errno;
+        ::close(fd);
+        throw std::system_error(err, std::generic_category(), what);
+    };
+    if (reuse) {
+        const int one = 1;
+#if defined(SO_REUSEPORT)
+        if (::setsockopt(fd, SOL_SOCKET, SO_REUSEPORT, &one, sizeof one) != 0) {
+            fail("SO_REUSEPORT");
+        }
+#endif
+        if (::setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one) != 0) {
+            fail("SO_REUSEADDR");
+        }
+    }
+    if (addr.family == AF_INET) {
+        struct sockaddr_in sa {};
+        sa.sin_family = AF_INET;
+        sa.sin_port = htons(addr.port);
+        if (::inet_pton(AF_INET, addr.ip.c_str(), &sa.sin_addr) != 1) {
+            fail("new_socket: bad IPv4 address");
+        }
+        if (::bind(fd, reinterpret_cast<struct sockaddr*>(&sa), sizeof sa) != 0) {
+            fail("bind");
+        }
+    } else {
+        struct sockaddr_in6 sa {};
+        sa.sin6_family = AF_INET6;
+        sa.sin6_port = htons(addr.port);
+        if (::inet_pton(AF_INET6, addr.ip.c_str(), &sa.sin6_addr) != 1) {
+            fail("new_socket: bad IPv6 address");
+        }
+        if (::bind(fd, reinterpret_cast<struct sockaddr*>(&sa), sizeof sa) != 0) {
+            fail("bind");
+        }
+    }
+    return fd;
 }
 
 }  // namespace hbb_common
