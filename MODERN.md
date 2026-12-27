@@ -29,7 +29,7 @@ the same order of magnitude; progress is measured against the table below.
 | M01 | Modern protos + `hbb_common` foundation (`lib`, `bytes_codec`, `compress`, `mem`, `sh`, `log_throttle`, `rx_probe`) | `libs/base/protos/*`, `libs/hbb_common/src/*` | **done** (run #76, 18/18) |
 | M02 | `base` option keys (166 + 34 re-exported) + `KeyboardMode` | `libs/base/src/config/keys.rs`, `keyboard.rs` | **done** (run #81, 18/18) |
 | M03 | `hbb_common` config core: paths, Config2/options, ID/key pair, peer store, TOML | `config.rs` 3 884 (subset) | **in progress** |
-| M04 | `password_security`, `fingerprint`, `verifier` | 651 + 381 + 257 | pending |
+| M04 | `password_security`, `fingerprint`, `verifier` | 651 + 381 + 257 | **in progress** (`password_security` ported; fingerprint/verifier pending) |
 | M05 | Transport: `tcp`, `udp`, `stream`, `socket_client`, `proxy`, `tls`, `websocket` | ~3 600 | pending |
 | M06 | `webrtc` + `libs/base` (fs, platform probes) | 2 844 + 5 800 | pending |
 | M07 | `src` foundation: main/core_main/common/config/ipc/rendezvous | ~15 000 | pending |

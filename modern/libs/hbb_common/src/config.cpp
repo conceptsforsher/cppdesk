@@ -398,6 +398,12 @@ KeyPair Config::get_key_pair() {
     return g_config.key_pair;
 }
 
+KeyPair Config::get_existing_key_pair() {
+    std::lock_guard<std::mutex> l(g_config_mu);
+    ensure_config_loaded();
+    return g_config.key_pair;
+}
+
 void Config::set_key_pair(const KeyPair& pair) {
     std::lock_guard<std::mutex> l(g_config_mu);
     ensure_config_loaded();

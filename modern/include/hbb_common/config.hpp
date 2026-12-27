@@ -79,6 +79,7 @@ struct Config {
     static bool get_key_confirmed();
     static void set_key_confirmed(bool v);
     static KeyPair get_key_pair();
+    static KeyPair get_existing_key_pair();
     static void set_key_pair(const KeyPair& pair);
 
     static std::string get_password();

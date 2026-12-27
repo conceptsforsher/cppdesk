@@ -60,6 +60,7 @@ add_library(hbb_common_modern STATIC
     libs/hbb_common/src/sh.cpp
     libs/hbb_common/src/toml.cpp
     libs/hbb_common/src/config.cpp
+    libs/hbb_common/src/password_security.cpp
     libs/hbb_common/src/log_throttle.cpp
     libs/hbb_common/src/rx_probe.cpp
     libs/base/src/keyboard.cpp
@@ -97,3 +98,7 @@ add_test(NAME test_base_modern COMMAND test_base_modern)
 add_executable(test_config_modern tests/test_config.cpp)
 target_link_libraries(test_config_modern PRIVATE hbb_common_modern)
 add_test(NAME test_config_modern COMMAND test_config_modern)
+
+add_executable(test_password_security_modern tests/test_password_security.cpp)
+target_link_libraries(test_password_security_modern PRIVATE hbb_common_modern)
+add_test(NAME test_password_security_modern COMMAND test_password_security_modern)
