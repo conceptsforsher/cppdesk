@@ -63,6 +63,9 @@ public:
     // set_raw() this also drops the secretbox key: raw bytes are never sealed.
     void set_raw();
 
+    // Largest frame accepted from the peer (usize::MAX restores the default).
+    void set_max_packet_length(size_t n) { codec_.set_max_packet_length(n); }
+
     // Whether a secretbox key is active.
     bool is_secured() const;
 
