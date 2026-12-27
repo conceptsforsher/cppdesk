@@ -47,6 +47,40 @@ jobs:
             exit 1
           }
 
+      # Пакет с бинарником для скачивания из артефактов прогона.
+      - name: Package binary
+        run: |
+          mkdir -p dist
+          cp build/cppdesk dist/
+          ./build/cppdesk --version > dist/VERSION.txt
+          ./build/cppdesk --help > dist/HELP.txt
+          cat > dist/README.txt <<'EOF'
+          cppdesk — C++20 translation of RustDesk 1.1.2 (upstream commit d1013487).
+
+          Contents:
+            cppdesk      the application binary
+            VERSION.txt  output of `cppdesk --version`
+            HELP.txt     output of `cppdesk --help`
+
+          Ubuntu runtime dependencies:
+            sudo apt-get install -y libprotobuf-dev libsodium23 libzstd1 libssl3 \
+              libvpx7 libyuv0 libxcb1 libxcb-shm0 libxcb-randr0 libxdo3 libx11-6 \
+              libxfixes3 libopus0 libpulse0 libgtk-3-0
+
+          Try:
+            ./cppdesk --version
+            ./cppdesk --help
+            ./cppdesk            # GUI (needs a display)
+          EOF
+          tar -czf cppdesk-linux-x86_64.tar.gz -C dist .
+
+      - name: Upload binary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cppdesk-linux-x86_64
+          path: cppdesk-linux-x86_64.tar.gz
+          if-no-files-found: error
+
       # Проверка собранного бинарника (CLI-флаги версии и справки).
       - name: Smoke
         run: ./build/cppdesk --version && ./build/cppdesk --help

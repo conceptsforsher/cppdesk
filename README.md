@@ -36,10 +36,17 @@ Method mirrors the `stepbystep` branch of `progressive-server`
 | 22 | [`d1013487`](https://github.com/rustdesk/rustdesk/commit/d1013487e2f3862e2f801ef1a704bb61fdff8bbb) | 2021-03-29 | source code, part 19: full UI, native GTK3+Cairo frontend, complete main.cpp | `examples/22_d1013487_source_code_part19/` |
 
 One upstream commit may span several steps when it is too large for a single
-accurate port (here `d1013487`: 175 files). All 19 parts of `d1013487` (v1.1.2)
-are now completely translated to C++20.
+accurate port (here `d1013487`: 176 files). All 19 parts are translated; Linux is
+the fully implemented and CI-tested target, and platform-specific status is
+recorded in [PARITY.md](PARITY.md).
 
 Full per-step log: [examples/INDEX.md](examples/INDEX.md).
+
+Completeness audit (upstream inventory, per-module mapping, known gaps,
+and why the modern RustDesk is much larger than `d1013487`): [PARITY.md](PARITY.md).
+
+Each CI run publishes a downloadable Linux binary as the
+`cppdesk-linux-x86_64` artifact.
 
 ## Building (root or any snapshot)
 
