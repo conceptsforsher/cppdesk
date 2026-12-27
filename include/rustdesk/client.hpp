@@ -15,6 +15,8 @@
 #include <hbb_common/config.hpp>
 #include <hbb_common/tcp.hpp>
 
+#include <scrap/scrap.hpp>
+
 #include <chrono>
 #include <cstdint>
 #include <memory>
@@ -177,6 +179,26 @@ private:
     static hbb_common::TcpFramedStream create_relay(const std::string& peer,
                                                     const std::string& uuid,
                                                     const std::string& relay_server);
+};
+
+// --- VideoHandler (src/client.rs VideoHandler parity) ------------------------
+
+class VideoHandler {
+public:
+    VideoHandler();
+    // Декодирует набор VP9-кадров и заполняет rgb_ в формате BGRA (ARGB32).
+    bool handle_vp9s(const hbb::VP9s& vp9s);
+    void reset();
+
+    const std::vector<uint8_t>& rgb() const { return rgb_; }
+    size_t width() const { return width_; }
+    size_t height() const { return height_; }
+
+private:
+    scrap::Decoder decoder_;
+    std::vector<uint8_t> rgb_;
+    size_t width_ = 0;
+    size_t height_ = 0;
 };
 
 // --- LoginConfigHandler ------------------------------------------------------

@@ -42,6 +42,35 @@ std::vector<uint8_t> sha256_two(const uint8_t* a, size_t a_len, const uint8_t* b
     return out;
 }
 
+VideoHandler::VideoHandler() : decoder_(scrap::VideoCodecId::VP9, 1) {}
+
+bool VideoHandler::handle_vp9s(const hbb::VP9s& vp9s) {
+    scrap::Image last_frame;
+    for (int i = 0; i < vp9s.frames_size(); ++i) {
+        const auto& vp9 = vp9s.frames(i);
+        const auto* ptr = reinterpret_cast<const uint8_t*>(vp9.data().data());
+        for (auto& frame : decoder_.decode(ptr, vp9.data().size())) {
+            last_frame = std::move(frame);
+        }
+    }
+    for (auto& frame : decoder_.flush()) {
+        last_frame = std::move(frame);
+    }
+    if (last_frame.is_null()) {
+        return false;
+    }
+    width_ = last_frame.width();
+    height_ = last_frame.height();
+    last_frame.rgb(1, true, rgb_);
+    return true;
+}
+
+void VideoHandler::reset() {
+    decoder_ = scrap::Decoder(scrap::VideoCodecId::VP9, 1);
+    width_ = 0;
+    height_ = 0;
+}
+
 void LoginConfigHandler::initialize(const std::string& id, bool is_file_transfer,
                                     bool is_port_forward) {
     id_ = id;
