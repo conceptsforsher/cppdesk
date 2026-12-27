@@ -78,3 +78,6 @@ cppdesk_app_test(test_connection)
 # src/port_forward.rs + src/cli.rs: разбор аргументов, CLI-сессия и сквозной
 # проброс TCP-туннеля через реальный rustdesk::Server и Connection::start.
 cppdesk_app_test(test_port_forward)
+# libs/scrap + video_service::run + client::VideoHandler: конвертация цветов,
+# кодирование/декодирование VP9, отказ без DISPLAY и живой захват X11 (Xvfb).
+cppdesk_app_test(test_scrap)
