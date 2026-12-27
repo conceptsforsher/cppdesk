@@ -84,3 +84,6 @@ cppdesk_app_test(test_scrap)
 # libs/enigo + X11/XFixes курсор + input_service: DSL-парсер, headless-режим,
 # живое перемещение мыши, ввод клавиш и сервисы new_pos/new_cursor под Xvfb.
 cppdesk_app_test(test_enigo)
+# libs/magnum-opus + libs/pulsectl + resample_channels + audio_service + AudioHandler:
+# upstream-тесты opus, ресемплинг и сквозной поток PCM -> _pa IPC -> Opus -> AudioHandler.
+cppdesk_app_test(test_audio)

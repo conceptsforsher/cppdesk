@@ -1,7 +1,7 @@
-// main.cpp — cppdesk step 18 (часть 15 upstream d1013487 "source code").
+// main.cpp — cppdesk step 19 (часть 16 upstream d1013487 "source code").
 //
-// Добавлены libs/enigo (libxdo/SendInput/CoreGraphics + DSL), захват курсора
-// X11/XFixes и полные циклы input_service (new_pos/new_cursor/handle_*).
+// Добавлены libs/magnum-opus (libopus), libs/pulsectl (libpulse/libpulse-simple),
+// ресемплер common::resample_channels, полный audio_service и client::AudioHandler.
 
 #include <cppdesk/version.hpp>
 
@@ -9,6 +9,6 @@
 
 int main() {
     std::cout << "cppdesk " << cppdesk::kVersion
-              << " step 18 (d1013487 part 15): + enigo + XFixes cursor — audio/clipboard/ui pending.\n";
+              << " step 19 (d1013487 part 16): + magnum-opus + pulsectl + audio — clipboard/ui pending.\n";
     return 0;
 }

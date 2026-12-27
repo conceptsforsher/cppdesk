@@ -30,13 +30,14 @@ Method mirrors the `stepbystep` branch of `progressive-server`
 | 16 | [`d1013487`](https://github.com/rustdesk/rustdesk/commit/d1013487e2f3862e2f801ef1a704bb61fdff8bbb) | 2021-03-29 | source code, part 13: port_forward + cli | `examples/16_d1013487_source_code_part13/` |
 | 17 | [`d1013487`](https://github.com/rustdesk/rustdesk/commit/d1013487e2f3862e2f801ef1a704bb61fdff8bbb) | 2021-03-29 | source code, part 14: scrap capture + VP9 video pipeline | `examples/17_d1013487_source_code_part14/` |
 | 18 | [`d1013487`](https://github.com/rustdesk/rustdesk/commit/d1013487e2f3862e2f801ef1a704bb61fdff8bbb) | 2021-03-29 | source code, part 15: enigo input + X11/XFixes cursor capture | `examples/18_d1013487_source_code_part15/` |
+| 19 | [`d1013487`](https://github.com/rustdesk/rustdesk/commit/d1013487e2f3862e2f801ef1a704bb61fdff8bbb) | 2021-03-29 | source code, part 16: magnum-opus + pulsectl + audio pipeline | `examples/19_d1013487_source_code_part16/` |
 
 One upstream commit may span several steps when it is too large for a single
 accurate port (here `d1013487`: 175 files). Parts are numbered in the step
 subject until the commit is fully translated.
 
-Next in upstream `master` order: `d1013487` parts 16+ (audio,
-clipboard, platform/systray, ui, entry), then `f43f5df9`.
+Next in upstream `master` order: `d1013487` parts 17+ (clipboard,
+platform/systray, ui, entry), then `f43f5df9`.
 
 Full per-step log: [examples/INDEX.md](examples/INDEX.md).
 
@@ -50,7 +51,8 @@ not build on the development machine (see [AGENTS.md](AGENTS.md)).
 
 Dependencies (Ubuntu): `cmake ninja-build g++ libprotobuf-dev protobuf-compiler
 libsodium-dev libzstd-dev libssl-dev libvpx-dev libyuv-dev libxcb1-dev
-libxcb-shm0-dev libxcb-randr0-dev libxdo-dev libx11-dev libxfixes-dev`. CI runs:
+libxcb-shm0-dev libxcb-randr0-dev libxdo-dev libx11-dev libxfixes-dev
+libopus-dev libpulse-dev`. CI runs:
 
 ```bash
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -62,8 +64,8 @@ ctest --test-dir build --output-on-failure
 Each `examples/NN_*/` snapshot builds standalone the same way:
 
 ```bash
-cmake -B build-18 -S examples/18_d1013487_source_code_part15 -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build-18 --parallel 3
+cmake -B build-19 -S examples/19_d1013487_source_code_part16 -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build-19 --parallel 3
 ```
 
 ## Layout
@@ -132,6 +134,8 @@ examples/
     ... + libs/ src/ include/ tests/ cmake/ LICENSE — full frozen workspace for step 17
   18_d1013487_source_code_part15/
     ... + libs/ src/ include/ tests/ cmake/ LICENSE — full frozen workspace for step 18
+  19_d1013487_source_code_part16/
+    ... + libs/ src/ include/ tests/ cmake/ LICENSE — full frozen workspace for step 19
 ```
 
 Rule: the repo root always reflects the latest translated step; `examples/`

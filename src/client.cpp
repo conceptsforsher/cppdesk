@@ -10,6 +10,11 @@
 
 #include <openssl/sha.h>
 
+#if defined(__linux__)
+#include <pulse/simple.h>
+#endif
+
+#include <algorithm>
 #include <chrono>
 #include <stdexcept>
 
@@ -39,6 +44,135 @@ std::vector<uint8_t> sha256_two(const uint8_t* a, size_t a_len, const uint8_t* b
     SHA256_Update(&ctx, a, a_len);
     SHA256_Update(&ctx, b, b_len);
     SHA256_Final(out.data(), &ctx);
+    return out;
+}
+
+// --- AudioHandler ------------------------------------------------------------
+
+AudioHandler::~AudioHandler() {
+    stop();
+}
+
+void AudioHandler::stop() {
+    stop_playback_.store(true);
+    buf_cv_.notify_all();
+    if (playback_thread_.joinable()) {
+        playback_thread_.join();
+    }
+    playback_active_.store(false);
+}
+
+bool AudioHandler::start_audio(const hbb::AudioFormat& format0) {
+    stop();
+    stop_playback_.store(false);
+    const uint32_t rate = format0.sample_rate();
+    const uint16_t ch = static_cast<uint16_t>(format0.channels());
+    sample_rate_ = {rate, rate};
+
+#if defined(__linux__)
+    pa_sample_spec ss{};
+    ss.format = PA_SAMPLE_FLOAT32NE;
+    ss.rate = rate;
+    ss.channels = static_cast<uint8_t>(ch > 1 ? 2 : 1);
+    int err = 0;
+    pa_simple* pa = pa_simple_new(nullptr, hbb_common::kAppName, PA_STREAM_PLAYBACK, nullptr,
+                                  "playback", &ss, nullptr, nullptr, &err);
+    if (!pa) {
+        return false;
+    }
+    playback_active_.store(true);
+    playback_thread_ = std::thread([this, pa]() {
+        std::vector<float> chunk;
+        chunk.reserve(1024);
+        while (!stop_playback_.load()) {
+            chunk.clear();
+            {
+                std::unique_lock<std::mutex> l(buf_mutex_);
+                buf_cv_.wait_for(l, std::chrono::milliseconds(50), [this]() {
+                    return stop_playback_.load() || !audio_buffer_.empty();
+                });
+                if (stop_playback_.load()) {
+                    break;
+                }
+                const size_t n = std::min<size_t>(audio_buffer_.size(), 1024);
+                for (size_t i = 0; i < n; ++i) {
+                    chunk.push_back(audio_buffer_.front());
+                    audio_buffer_.pop_front();
+                }
+            }
+            if (!chunk.empty()) {
+                int werr = 0;
+                pa_simple_write(pa, chunk.data(), chunk.size() * sizeof(float), &werr);
+            }
+        }
+        pa_simple_free(pa);
+    });
+    return true;
+#else
+    (void)ch;
+    return false;
+#endif
+}
+
+void AudioHandler::handle_format(const hbb::AudioFormat& f) {
+    if (f.sample_rate() == 0 || f.channels() == 0) {
+        return;
+    }
+    try {
+        const auto ch_enum =
+            (f.channels() > 1) ? magnum_opus::Channels::Stereo : magnum_opus::Channels::Mono;
+        decoder_.emplace(magnum_opus::Decoder::create(f.sample_rate(), ch_enum));
+        decode_buf_.assign(static_cast<size_t>(f.sample_rate()) * static_cast<size_t>(f.channels()),
+                           0.0f);
+        channels_ = static_cast<uint16_t>(f.channels());
+        start_audio(f);
+    } catch (const std::exception&) {
+        // log::error parity.
+    }
+}
+
+void AudioHandler::handle_frame(const hbb::AudioFrame& frame, bool play) {
+    if (!play || !decoder_ || channels_ == 0) {
+        return;
+    }
+    const uint32_t sample_rate0 = sample_rate_.first;
+    const uint32_t sample_rate = sample_rate_.second;
+    const uint16_t ch = channels_;
+
+    try {
+        const size_t samples_per_ch = decoder_->decode_float(
+            reinterpret_cast<const uint8_t*>(frame.data().data()), frame.data().size(),
+            decode_buf_.data(), decode_buf_.size(), false);
+        const size_t n = samples_per_ch * static_cast<size_t>(ch);
+        if (n == 0) {
+            return;
+        }
+        std::vector<float> resampled;
+        const float* src = decode_buf_.data();
+        size_t src_len = n;
+        if (sample_rate != sample_rate0 && sample_rate0 != 0 && sample_rate != 0) {
+            resampled = resample_channels(decode_buf_.data(), n, sample_rate0, sample_rate, ch);
+            src = resampled.data();
+            src_len = resampled.size();
+        }
+        {
+            std::lock_guard<std::mutex> l(buf_mutex_);
+            // Защита от переполнения памяти при отставании воспроизведения (upstream parity).
+            if (sample_rate > 0 && audio_buffer_.size() > static_cast<size_t>(sample_rate) * 120) {
+                audio_buffer_.clear();
+            }
+            audio_buffer_.insert(audio_buffer_.end(), src, src + src_len);
+        }
+        buf_cv_.notify_one();
+    } catch (const std::exception&) {
+        // Некорректный пакет игнорируется (if let Ok(n) parity).
+    }
+}
+
+std::vector<float> AudioHandler::take_decoded_pcm() {
+    std::lock_guard<std::mutex> l(buf_mutex_);
+    std::vector<float> out(audio_buffer_.begin(), audio_buffer_.end());
+    audio_buffer_.clear();
     return out;
 }
 

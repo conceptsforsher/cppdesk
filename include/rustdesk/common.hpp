@@ -56,6 +56,10 @@ std::string username();
 // CHILD_PROCESS); throws std::system_error (io::Error) on failure.
 intptr_t run_me(const std::vector<std::string>& args);
 
+// Линейный ресемплинг чередующихся (interleaved) f32-сэмплов (dasp parity).
+std::vector<float> resample_channels(const float* data, size_t len, uint32_t sample_rate0,
+                                     uint32_t sample_rate, uint16_t channels);
+
 // update_clipboard(clipboard, None): the server side, CONTENT as `old`.
 // Decompresses when flagged and requires UTF-8 (String::from_utf8), then
 // opens a ClipboardContext. Clipboard seam: copypasta (clipboard step)

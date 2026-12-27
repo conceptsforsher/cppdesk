@@ -33,6 +33,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "message.pb.h"
 
@@ -40,6 +41,8 @@ namespace rustdesk::platform {
 
 // SERVICE_INTERVAL (mod.rs), the --service supervisor's poll period in ms.
 inline constexpr uint64_t kServiceIntervalMs = 300;
+// PA_SAMPLE_RATE (linux.rs), частота дискретизации PulseAudio-потока.
+inline constexpr uint32_t kPaSampleRate = 24000;
 
 // --- linux.rs -----------------------------------------------------------------
 
@@ -68,5 +71,10 @@ bool is_installed();                // true on Linux
 std::string get_active_userid();    // seat0 column 2
 bool is_active(const std::string& sid);
 std::string get_value_of_seat0(size_t i);
+
+// PulseAudio-источники (src/platform/linux.rs: get_pa_sources/monitor/source_name).
+std::vector<std::pair<std::string, std::string>> get_pa_sources();
+std::string get_pa_monitor();
+std::string get_pa_source_name(const std::string& desc);
 
 }  // namespace rustdesk::platform

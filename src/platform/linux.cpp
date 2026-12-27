@@ -7,6 +7,8 @@
 
 #include <hbb_common/json.hpp>
 
+#include <pulsectl/pulsectl.hpp>
+
 #include <cstdlib>
 #include <stdexcept>
 #include <string>
@@ -297,6 +299,38 @@ void block_input(bool /*v*/) {
 
 bool is_installed() {
     return true;
+}
+
+std::vector<std::pair<std::string, std::string>> get_pa_sources() {
+    std::vector<std::pair<std::string, std::string>> out;
+    try {
+        auto ctrl = pulsectl::SourceController::create();
+        for (const auto& dev : ctrl.list_devices()) {
+            out.emplace_back(dev.name.value_or(""), dev.description.value_or(""));
+        }
+    } catch (const std::exception&) {
+        // Нет активного сервера PulseAudio — возвращаем пустой список (log::error parity).
+    }
+    return out;
+}
+
+std::string get_pa_monitor() {
+    for (const auto& [name, desc] : get_pa_sources()) {
+        (void)desc;
+        if (name.find("monitor") != std::string::npos) {
+            return name;
+        }
+    }
+    return "";
+}
+
+std::string get_pa_source_name(const std::string& desc) {
+    for (const auto& [name, d] : get_pa_sources()) {
+        if (d == desc) {
+            return name;
+        }
+    }
+    return "";
 }
 
 }  // namespace rustdesk::platform

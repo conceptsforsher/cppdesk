@@ -15,15 +15,21 @@
 #include <hbb_common/config.hpp>
 #include <hbb_common/tcp.hpp>
 
+#include <magnum_opus/opus.hpp>
 #include <scrap/scrap.hpp>
 
+#include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <cstdint>
+#include <deque>
 #include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
+#include <thread>
 #include <unordered_map>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -179,6 +185,42 @@ private:
     static hbb_common::TcpFramedStream create_relay(const std::string& peer,
                                                     const std::string& uuid,
                                                     const std::string& relay_server);
+};
+
+// --- AudioHandler (src/client.rs AudioHandler parity) ------------------------
+
+class AudioHandler {
+public:
+    AudioHandler() = default;
+    ~AudioHandler();
+
+    AudioHandler(const AudioHandler&) = delete;
+    AudioHandler& operator=(const AudioHandler&) = delete;
+
+    void handle_format(const hbb::AudioFormat& format);
+    void handle_frame(const hbb::AudioFrame& frame, bool play);
+    void stop();
+
+    bool playback_active() const { return playback_active_.load(); }
+    std::pair<uint32_t, uint32_t> sample_rate() const { return sample_rate_; }
+    uint16_t channels() const { return channels_; }
+
+    // Извлечь накопленные декодированные PCM-сэмплы (для тестов / внешнего вывода).
+    std::vector<float> take_decoded_pcm();
+
+private:
+    bool start_audio(const hbb::AudioFormat& format0);
+
+    std::optional<magnum_opus::Decoder> decoder_;
+    std::vector<float> decode_buf_;
+    std::mutex buf_mutex_;
+    std::condition_variable buf_cv_;
+    std::deque<float> audio_buffer_;
+    std::pair<uint32_t, uint32_t> sample_rate_{0, 0};
+    uint16_t channels_ = 0;
+    std::atomic<bool> stop_playback_{false};
+    std::atomic<bool> playback_active_{false};
+    std::thread playback_thread_;
 };
 
 // --- VideoHandler (src/client.rs VideoHandler parity) ------------------------

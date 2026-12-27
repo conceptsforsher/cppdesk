@@ -328,6 +328,38 @@ void check_software_update() {
     std::thread(check_software_update_impl).detach();
 }
 
+std::vector<float> resample_channels(const float* data, size_t len, uint32_t sample_rate0,
+                                     uint32_t sample_rate, uint16_t channels) {
+    if (!data || len == 0 || channels == 0 || sample_rate0 == 0 || sample_rate == 0) {
+        return {};
+    }
+    const size_t ch = static_cast<size_t>(channels);
+    const size_t frames_in = len / ch;
+    const size_t frames_out =
+        static_cast<size_t>((static_cast<uint64_t>(frames_in) * sample_rate) / sample_rate0);
+    if (frames_in == 0 || frames_out == 0) {
+        return {};
+    }
+    if (sample_rate0 == sample_rate) {
+        return std::vector<float>(data, data + frames_in * ch);
+    }
+    std::vector<float> out;
+    out.reserve(frames_out * ch);
+    const double step = static_cast<double>(sample_rate0) / static_cast<double>(sample_rate);
+    for (size_t i = 0; i < frames_out; ++i) {
+        const double pos = static_cast<double>(i) * step;
+        const size_t idx0 = static_cast<size_t>(pos);
+        const size_t idx1 = idx0 + 1;
+        const float frac = static_cast<float>(pos - static_cast<double>(idx0));
+        for (size_t c = 0; c < ch; ++c) {
+            const float s0 = (idx0 < frames_in) ? data[idx0 * ch + c] : 0.0f;
+            const float s1 = (idx1 < frames_in) ? data[idx1 * ch + c] : 0.0f;
+            out.push_back(s0 + (s1 - s0) * frac);
+        }
+    }
+    return out;
+}
+
 #if defined(CPPDESK_MOBILE)
 hbb_common::ResolvedAddr get_rendezvous_server(uint64_t /*timeout_ms*/) {
     return hbb_common::get_rendezvous_server();
