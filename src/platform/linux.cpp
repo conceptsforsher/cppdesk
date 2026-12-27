@@ -7,9 +7,24 @@
 
 #include <hbb_common/json.hpp>
 
+#include <cstdlib>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <vector>
+
+#include <X11/Xlib.h>
+#include <X11/extensions/Xfixes.h>
+#undef None
+#undef Bool
+#undef Status
+
+extern "C" {
+using XdoHandle = const void*;
+XdoHandle xdo_new(const char* display);
+void xdo_free(XdoHandle xdo);
+int xdo_get_mouse_location(XdoHandle xdo, int* x, int* y, int* screen_num);
+}
 
 namespace rustdesk::platform {
 namespace {
@@ -73,6 +88,122 @@ std::optional<std::string> command_stdout(const std::string& program,
 }
 
 }  // namespace
+
+std::optional<std::pair<int32_t, int32_t>> get_cursor_pos() {
+    thread_local XdoHandle xdo = nullptr;
+    thread_local std::string xdo_display;
+
+    const char* env = std::getenv("DISPLAY");
+    const std::string cur = (env && env[0] != '\0') ? env : "";
+    if (cur.empty()) {
+        if (xdo) {
+            xdo_free(xdo);
+            xdo = nullptr;
+            xdo_display.clear();
+        }
+        return std::nullopt;
+    }
+    if (!xdo || xdo_display != cur) {
+        if (xdo) {
+            xdo_free(xdo);
+            xdo = nullptr;
+        }
+        xdo = xdo_new(nullptr);
+        xdo_display = cur;
+    }
+    if (!xdo) {
+        return std::nullopt;
+    }
+    int x = 0;
+    int y = 0;
+    xdo_get_mouse_location(xdo, &x, &y, nullptr);
+    return std::make_pair(static_cast<int32_t>(x), static_cast<int32_t>(y));
+}
+
+void reset_input_cache() {}
+
+namespace {
+
+Display* thread_x11_display() {
+    thread_local Display* dpy = nullptr;
+    thread_local std::string dpy_name;
+
+    const char* env = std::getenv("DISPLAY");
+    const std::string cur = (env && env[0] != '\0') ? env : "";
+    if (cur.empty()) {
+        if (dpy) {
+            XCloseDisplay(dpy);
+            dpy = nullptr;
+            dpy_name.clear();
+        }
+        return nullptr;
+    }
+    if (!dpy || dpy_name != cur) {
+        if (dpy) {
+            XCloseDisplay(dpy);
+            dpy = nullptr;
+        }
+        dpy = XOpenDisplay(nullptr);
+        dpy_name = cur;
+    }
+    return dpy;
+}
+
+}  // namespace
+
+std::optional<uint64_t> get_cursor() {
+    Display* dpy = thread_x11_display();
+    if (!dpy) {
+        return std::nullopt;
+    }
+    XFixesCursorImage* img = XFixesGetCursorImage(dpy);
+    if (!img) {
+        return std::nullopt;
+    }
+    const uint64_t serial = static_cast<uint64_t>(img->cursor_serial);
+    XFree(img);
+    return serial;
+}
+
+hbb::CursorData get_cursor_data(uint64_t hcursor) {
+    Display* dpy = thread_x11_display();
+    if (dpy) {
+        XFixesCursorImage* img = XFixesGetCursorImage(dpy);
+        if (img) {
+            const bool match = (hcursor == static_cast<uint64_t>(img->cursor_serial));
+            hbb::CursorData cd;
+            if (match) {
+                cd.set_hotx(static_cast<int32_t>(img->xhot));
+                cd.set_hoty(static_cast<int32_t>(img->yhot));
+                cd.set_width(static_cast<int32_t>(img->width));
+                cd.set_height(static_cast<int32_t>(img->height));
+                cd.set_id(static_cast<uint64_t>(img->cursor_serial));
+                const size_t n = static_cast<size_t>(img->width) * static_cast<size_t>(img->height);
+                std::string colors(n * 4, '\0');
+                for (size_t i = 0; i < n; ++i) {
+                    const unsigned long p = img->pixels[i];
+                    const uint8_t a = static_cast<uint8_t>((p >> 24) & 0xFFu);
+                    const uint8_t r = static_cast<uint8_t>((p >> 16) & 0xFFu);
+                    const uint8_t g = static_cast<uint8_t>((p >> 8) & 0xFFu);
+                    const uint8_t b = static_cast<uint8_t>(p & 0xFFu);
+                    if (a == 0) {
+                        continue;
+                    }
+                    colors[i * 4 + 0] = static_cast<char>(r);
+                    colors[i * 4 + 1] = static_cast<char>(g);
+                    colors[i * 4 + 2] = static_cast<char>(b);
+                    colors[i * 4 + 3] = static_cast<char>(a);
+                }
+                cd.set_colors(std::move(colors));
+            }
+            XFree(img);
+            if (match) {
+                return cd;
+            }
+        }
+    }
+    throw std::runtime_error("Failed to get cursor image of " + std::to_string(hcursor));
+}
 
 std::string get_active_userid() {
     return get_value_of_seat0(1);

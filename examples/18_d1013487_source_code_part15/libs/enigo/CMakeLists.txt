@@ -1,0 +1,32 @@
+cmake_minimum_required(VERSION 3.20)
+
+# libs/enigo — C++20 перевод libs/enigo из rustdesk/rustdesk@d1013487
+# (эмуляция клавиатуры/мыши: libxdo на Linux, SendInput на Windows, CoreGraphics на macOS,
+# а также парсер DSL).
+
+set(ENIGO_SOURCES
+    src/dsl.cpp
+)
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_library(XDO_LIBRARY NAMES xdo)
+    if(NOT XDO_LIBRARY)
+        message(FATAL_ERROR "libxdo not found (install libxdo-dev)")
+    endif()
+    list(APPEND ENIGO_SOURCES src/linux.cpp)
+elseif(WIN32)
+    list(APPEND ENIGO_SOURCES src/win.cpp)
+elseif(APPLE)
+    list(APPEND ENIGO_SOURCES src/macos.cpp)
+endif()
+
+add_library(enigo STATIC ${ENIGO_SOURCES})
+target_include_directories(enigo PUBLIC include)
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_link_libraries(enigo PUBLIC ${XDO_LIBRARY})
+elseif(WIN32)
+    target_link_libraries(enigo PUBLIC user32)
+elseif(APPLE)
+    target_link_libraries(enigo PUBLIC "-framework ApplicationServices")
+endif()

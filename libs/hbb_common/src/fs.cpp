@@ -253,6 +253,9 @@ void TransferJob::modify_time() const {
     if (idx >= files_.size()) {
         return;
     }
+    if (file_) {
+        file_->flush();
+    }
     const std::string path = join(files_[idx].name());
     const std::string download = path + ".download";
     std::error_code ec;

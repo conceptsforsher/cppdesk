@@ -1,7 +1,7 @@
-// main.cpp — cppdesk step 17 (часть 14 upstream d1013487 "source code").
+// main.cpp — cppdesk step 18 (часть 15 upstream d1013487 "source code").
 //
-// Добавлены libs/scrap (захват экрана X11/DXGI/Quartz, libvpx VP8/VP9,
-// конвертация YUV/BGRA), полный цикл video_service и client::VideoHandler.
+// Добавлены libs/enigo (libxdo/SendInput/CoreGraphics + DSL), захват курсора
+// X11/XFixes и полные циклы input_service (new_pos/new_cursor/handle_*).
 
 #include <cppdesk/version.hpp>
 
@@ -9,6 +9,6 @@
 
 int main() {
     std::cout << "cppdesk " << cppdesk::kVersion
-              << " step 17 (d1013487 part 14): + scrap + VP9 video — input/audio/ui pending.\n";
+              << " step 18 (d1013487 part 15): + enigo + XFixes cursor — audio/clipboard/ui pending.\n";
     return 0;
 }

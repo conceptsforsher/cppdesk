@@ -34,6 +34,7 @@ endif()
 # Workspace parity: Cargo.toml [workspace] members scrap/hbb_common/enigo.
 add_subdirectory(libs/hbb_common)
 add_subdirectory(libs/scrap)
+add_subdirectory(libs/enigo)
 # Path dependency of the app crate (Cargo.toml: parity-tokio-ipc = { path =
 # "libs/parity-tokio-ipc" }), the transport under src/ipc.rs. Step 14.
 add_subdirectory(libs/parity-tokio-ipc)
@@ -72,6 +73,12 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # platform/mod.rs: `pub use linux::*`. macOS/Windows arrive with the
     # platform step; until then other hosts fail to link (platform.hpp).
     target_sources(rustdesk PRIVATE src/platform/linux.cpp)
+    find_library(X11_LIBRARY NAMES X11)
+    find_library(XFIXES_LIBRARY NAMES Xfixes)
+    if(NOT X11_LIBRARY OR NOT XFIXES_LIBRARY)
+        message(FATAL_ERROR "libX11 / libXfixes not found (install libx11-dev libxfixes-dev)")
+    endif()
+    target_link_libraries(rustdesk PUBLIC ${X11_LIBRARY} ${XFIXES_LIBRARY})
 endif()
 if(WIN32)
     # build.rs build_windows() parity: compile src/windows.cc into the crate.
@@ -88,7 +95,7 @@ target_include_directories(
         # (build-time protos_gen, or the checked-in protos/gen fallback)
         ${OPENSSL_INCLUDE_DIR}
 )
-target_link_libraries(rustdesk PUBLIC hbb_common scrap parity_tokio_ipc cppdesk_protobuf ${CRYPTO_LIBRARY})
+target_link_libraries(rustdesk PUBLIC hbb_common scrap enigo parity_tokio_ipc cppdesk_protobuf ${CRYPTO_LIBRARY})
 # NOTE: cppdesk_protobuf is defined above and shared with libs/hbb_common;
 # the app calls libprotobuf directly.
 

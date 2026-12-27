@@ -81,3 +81,6 @@ cppdesk_app_test(test_port_forward)
 # libs/scrap + video_service::run + client::VideoHandler: конвертация цветов,
 # кодирование/декодирование VP9, отказ без DISPLAY и живой захват X11 (Xvfb).
 cppdesk_app_test(test_scrap)
+# libs/enigo + X11/XFixes курсор + input_service: DSL-парсер, headless-режим,
+# живое перемещение мыши, ввод клавиш и сервисы new_pos/new_cursor под Xvfb.
+cppdesk_app_test(test_enigo)

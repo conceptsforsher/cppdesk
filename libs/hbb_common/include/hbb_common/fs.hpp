@@ -82,7 +82,7 @@ private:
     std::string path_;
     std::vector<hbb::FileEntry> files_;
     int32_t file_num_ = 0;
-    std::optional<std::fstream> file_;
+    mutable std::optional<std::fstream> file_;
     uint64_t total_size_ = 0;
     uint64_t finished_size_ = 0;
     uint64_t transfered_ = 0;

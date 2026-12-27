@@ -23,7 +23,8 @@ jobs:
           sudo apt-get install -y cmake ninja-build g++ \
             libprotobuf-dev protobuf-compiler libsodium-dev \
             libzstd-dev libssl-dev libvpx-dev libyuv-dev \
-            libxcb1-dev libxcb-shm0-dev libxcb-randr0-dev xvfb
+            libxcb1-dev libxcb-shm0-dev libxcb-randr0-dev \
+            libxdo-dev libx11-dev libxfixes-dev xvfb
 
       - name: Configure
         run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -68,6 +69,7 @@ jobs:
           - 15_d1013487_source_code_part12
           - 16_d1013487_source_code_part13
           - 17_d1013487_source_code_part14
+          - 18_d1013487_source_code_part15
     steps:
       - uses: actions/checkout@v7
 
@@ -77,7 +79,8 @@ jobs:
           sudo apt-get install -y cmake ninja-build g++ \
             libprotobuf-dev protobuf-compiler libsodium-dev \
             libzstd-dev libssl-dev libvpx-dev libyuv-dev \
-            libxcb1-dev libxcb-shm0-dev libxcb-randr0-dev
+            libxcb1-dev libxcb-shm0-dev libxcb-randr0-dev \
+            libxdo-dev libx11-dev libxfixes-dev
 
       - name: Configure
         run: cmake -B build -S examples/${{ matrix.snapshot }} -G Ninja -DCMAKE_BUILD_TYPE=Release

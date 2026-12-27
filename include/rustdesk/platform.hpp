@@ -32,6 +32,9 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
+
+#include "message.pb.h"
 
 namespace rustdesk::platform {
 
@@ -39,6 +42,12 @@ namespace rustdesk::platform {
 inline constexpr uint64_t kServiceIntervalMs = 300;
 
 // --- linux.rs -----------------------------------------------------------------
+
+// Захват позиции и изображения курсора (linux.rs: xdo_get_mouse_location, XFixes).
+std::optional<std::pair<int32_t, int32_t>> get_cursor_pos();
+void reset_input_cache();
+std::optional<uint64_t> get_cursor();
+hbb::CursorData get_cursor_data(uint64_t hcursor);
 
 // `loginctl show-session -p Type <seat0 session>` with "Type=" removed and
 // trailing whitespace trimmed ("x11", "wayland", ... or "").
