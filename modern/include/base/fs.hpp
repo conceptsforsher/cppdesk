@@ -86,6 +86,17 @@ private:
 void validate_listing(const std::vector<hbb::FileEntry>& entries, bool peer_windows);
 void validate_download_name(const std::string& path, bool peer_windows);
 
+// Overwrite decision (upstream DigestCheckResult; the resume/.digest branch
+// needs the JSON digest cache and is deferred with download resume).
+struct DigestCheckResult {
+    enum class Kind { IsSame, NeedConfirm, NoSuchFile };
+    Kind kind = Kind::NoSuchFile;
+    hbb::FileTransferDigest digest;
+};
+
+DigestCheckResult is_write_need_confirmation(bool is_resume, const std::string& file_path,
+                                             const hbb::FileTransferDigest& digest);
+
 // Throws std::runtime_error with the upstream message on:
 // NUL bytes, ".." components, absolute paths.
 void validate_file_name_no_traversal(const std::string& name);

@@ -154,3 +154,7 @@ add_test(NAME test_fs_listing_modern COMMAND test_fs_listing_modern)
 add_executable(test_transfer_job_modern tests/test_transfer_job.cpp)
 target_link_libraries(test_transfer_job_modern PRIVATE hbb_common_modern)
 add_test(NAME test_transfer_job_modern COMMAND test_transfer_job_modern)
+
+add_executable(test_digest_policy_modern tests/test_digest_policy.cpp)
+target_link_libraries(test_digest_policy_modern PRIVATE hbb_common_modern)
+add_test(NAME test_digest_policy_modern COMMAND test_digest_policy_modern)

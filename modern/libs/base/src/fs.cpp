@@ -454,4 +454,27 @@ std::optional<hbb::FileTransferBlock> TransferJob::read() {
 
 bool TransferJob::is_download() const { return download_; }
 
+DigestCheckResult is_write_need_confirmation(bool is_resume, const std::string& file_path,
+                                             const hbb::FileTransferDigest& digest) {
+    (void)is_resume;  // resume/.digest JSON cache ported with download resume
+    std::error_code ec;
+    const std::filesystem::path path(file_path);
+    if (std::filesystem::exists(path, ec) && !ec && std::filesystem::is_regular_file(path, ec)) {
+        const auto size = static_cast<uint64_t>(std::filesystem::file_size(path, ec));
+        if (ec) return {DigestCheckResult::Kind::NoSuchFile, {}};
+        struct stat st {};
+        const uint64_t mtime =
+            ::stat(file_path.c_str(), &st) == 0 ? static_cast<uint64_t>(st.st_mtime) : 0;
+        hbb::FileTransferDigest local;
+        local.set_id(digest.id());
+        local.set_file_num(digest.file_num());
+        local.set_last_modified(mtime);
+        local.set_file_size(size);
+        local.set_is_identical(mtime != 0 && mtime == digest.last_modified() &&
+                               size == digest.file_size());
+        return {DigestCheckResult::Kind::NeedConfirm, local};
+    }
+    return {DigestCheckResult::Kind::NoSuchFile, {}};
+}
+
 }  // namespace base::fs
