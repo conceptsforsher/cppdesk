@@ -310,3 +310,148 @@ void validate_download_name(const std::string& path, bool peer_windows) {
 }
 
 }  // namespace base::fs
+
+
+// --- TransferJob core (M06c) -------------------------------------------------
+#include <hbb_common/compress.hpp>
+
+#include <fcntl.h>
+#include <sys/stat.h>
+
+namespace base::fs {
+namespace {
+
+constexpr size_t kReadBufSize = 128 * 1024;
+
+void set_file_mtime(const std::filesystem::path& p, uint64_t secs) {
+    struct timespec times[2] {};
+    times[0].tv_nsec = UTIME_OMIT;
+    times[1].tv_sec = static_cast<time_t>(secs);
+    ::utimensat(AT_FDCWD, p.c_str(), times, 0);
+}
+
+bool is_compressed_file(const std::string& name) {
+    const auto dot = name.rfind('.');
+    if (dot == std::string::npos) return false;
+    std::string ext = name.substr(dot + 1);
+    for (auto& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    for (const char* e : {"xz", "gz", "zip", "7z", "rar", "bz2", "tgz", "png", "jpg"}) {
+        if (ext == e) return true;
+    }
+    return false;
+}
+
+}  // namespace
+
+TransferJob TransferJob::new_write(int32_t id, const std::string& path,
+                                   std::vector<hbb::FileEntry> files) {
+    TransferJob job;
+    uint64_t total = 0;
+    for (const auto& f : files) total += f.size();
+    job.id_ = id;
+    job.path_ = path;
+    job.files_ = std::move(files);
+    job.total_size_ = total;
+    // `file_num` is the current index (constructor parameter upstream), not the
+    // number of files.
+    job.file_num_ = 0;
+    return job;
+}
+
+TransferJob TransferJob::new_read(int32_t id, const std::string& path, bool include_hidden) {
+    return new_write(id, path, get_recursive_files(path, include_hidden));
+}
+
+void TransferJob::set_digest(const hbb::FileTransferDigest& digest) { digest_ = digest; }
+void TransferJob::set_file_num(int32_t n) { file_num_ = n; }
+
+std::string TransferJob::join(const std::string& name) const {
+    if (name.empty()) return path_;
+    return (std::filesystem::path(path_) / name).string();
+}
+
+void TransferJob::modify_time() const {
+    const size_t idx = static_cast<size_t>(file_num_);
+    if (idx >= files_.size()) return;
+    if (file_) {
+        file_->flush();
+        file_->close();
+        file_.reset();
+    }
+    const std::string target = path_ + ".download";
+    std::error_code ec;
+    // A read job has no staging file: modify_time() is a no-op there (upstream
+    // rename fails silently, leaving the source untouched).
+    if (!std::filesystem::exists(target, ec) || ec) return;
+    // POSIX rename replaces an existing destination; remove explicitly so the
+    // error (if any) is not hidden behind platform differences.
+    std::filesystem::remove(path_, ec);
+    ec.clear();
+    std::filesystem::rename(target, path_, ec);
+    if (ec) {
+        throw std::system_error(ec, "rename download file");
+    }
+    set_file_mtime(std::filesystem::path(path_), files_[idx].modified_time());
+}
+
+bool TransferJob::write(const hbb::FileTransferBlock& block) {
+    if (!file_) {
+        file_.emplace(path_ + ".download",
+                      std::ios::binary | std::ios::out | std::ios::in | std::ios::trunc);
+        if (!file_->is_open()) return false;
+    }
+    std::vector<uint8_t> data(block.data().begin(), block.data().end());
+    if (block.compressed()) data = hbb_common::decompress(data);
+    if (!data.empty()) {
+        file_->write(reinterpret_cast<const char*>(data.data()),
+                     static_cast<std::streamsize>(data.size()));
+        if (!*file_) return false;
+    }
+    finished_size_ = block.file_num();
+    transfered_ += block.data().size();
+    return true;
+}
+
+void TransferJob::remove_download_file() {
+    std::error_code ec;
+    std::filesystem::remove(path_ + ".download", ec);
+}
+
+std::optional<hbb::FileTransferBlock> TransferJob::read() {
+    const size_t idx = static_cast<size_t>(file_num_);
+    if (idx >= files_.size()) return std::nullopt;
+    if (!file_) {
+        file_.emplace(path_, std::ios::binary | std::ios::in);
+        if (!file_->is_open()) return std::nullopt;
+    }
+    file_->seekg(static_cast<std::streamoff>(finished_size_), std::ios::beg);
+    std::vector<uint8_t> buf(kReadBufSize);
+    file_->read(reinterpret_cast<char*>(buf.data()), static_cast<std::streamsize>(buf.size()));
+    const auto n = static_cast<size_t>(file_->gcount());
+    buf.resize(n);
+    if (n == 0) {
+        modify_time();
+        file_.reset();
+        return std::nullopt;
+    }
+    hbb::FileTransferBlock block;
+    block.set_id(id_);
+    block.set_file_num(static_cast<int32_t>(finished_size_));
+    bool compressed = false;
+    if (!is_compressed_file(path_)) {
+        const auto tmp = hbb_common::compress(buf.data(), buf.size());
+        if (tmp.size() < buf.size()) {
+            buf = tmp;
+            compressed = true;
+        }
+    }
+    block.set_data(buf.data(), buf.size());
+    block.set_compressed(compressed);
+    finished_size_ += n;
+    transfered_ += n;
+    return block;
+}
+
+bool TransferJob::is_download() const { return download_; }
+
+}  // namespace base::fs

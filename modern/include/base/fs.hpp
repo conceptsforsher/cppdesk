@@ -6,6 +6,8 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -33,6 +35,52 @@ void remove_all_empty_dir(const std::string& path);
 void remove_file(const std::string& file);
 void create_dir(const std::string& dir);
 void rename_file(const std::string& path, const std::string& new_name);
+
+// One side of a file transfer (TransferJob core; overwrite/digest policy and
+// download-resume state arrive with the next milestone).
+class TransferJob {
+public:
+    static TransferJob new_write(int32_t id, const std::string& path,
+                                 std::vector<hbb::FileEntry> files);
+    static TransferJob new_read(int32_t id, const std::string& path, bool include_hidden);
+
+    TransferJob(const TransferJob&) = delete;
+    TransferJob& operator=(const TransferJob&) = delete;
+    TransferJob(TransferJob&&) = default;
+    TransferJob& operator=(TransferJob&&) = default;
+
+    const std::vector<hbb::FileEntry>& files() const { return files_; }
+    void set_files(std::vector<hbb::FileEntry> files) { files_ = std::move(files); }
+    int32_t id() const { return id_; }
+    uint64_t total_size() const { return total_size_; }
+    uint64_t finished_size() const { return finished_size_; }
+    uint64_t transferred() const { return transfered_; }
+    int32_t file_num() const { return file_num_; }
+    std::string path() const { return path_; }
+    void set_digest(const hbb::FileTransferDigest& digest);
+    void set_file_num(int32_t n);
+
+    void modify_time() const;
+    void remove_download_file();
+    bool write(const hbb::FileTransferBlock& block);
+    std::optional<hbb::FileTransferBlock> read();
+    bool is_download() const;
+
+private:
+    TransferJob() = default;
+    std::string join(const std::string& name) const;
+
+    int32_t id_ = 0;
+    std::string path_;
+    std::vector<hbb::FileEntry> files_;
+    int32_t file_num_ = 0;
+    mutable std::optional<std::fstream> file_;
+    uint64_t total_size_ = 0;
+    uint64_t finished_size_ = 0;
+    uint64_t transfered_ = 0;
+    std::optional<hbb::FileTransferDigest> digest_;
+    bool download_ = false;
+};
 
 // fs/download.rs validation.
 void validate_listing(const std::vector<hbb::FileEntry>& entries, bool peer_windows);
