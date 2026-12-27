@@ -7,6 +7,10 @@ on:
     branches: [ stepbystep, next, 'wip/**' ]
   pull_request:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ startsWith(github.ref, 'refs/heads/wip/') }}
+
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
@@ -28,7 +32,7 @@ jobs:
         run: cmake --build build --parallel 3
 
       - name: Test
-        run: ctest --test-dir build --output-on-failure
+        run: ctest --test-dir build --output-on-failure --timeout 60
 
       # The step banner each snapshot README quotes.
       - name: Smoke
