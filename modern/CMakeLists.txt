@@ -67,6 +67,7 @@ add_library(hbb_common_modern STATIC
     libs/hbb_common/src/tcp.cpp
     libs/hbb_common/src/tls.cpp
     libs/hbb_common/src/socket_client.cpp
+    libs/hbb_common/src/proxy.cpp
     libs/hbb_common/src/crypto.cpp
     libs/hbb_common/src/log_throttle.cpp
     libs/hbb_common/src/rx_probe.cpp
@@ -136,3 +137,7 @@ add_test(NAME test_tls_stream_modern COMMAND test_tls_stream_modern)
 add_executable(test_socket_client_modern tests/test_socket_client.cpp)
 target_link_libraries(test_socket_client_modern PRIVATE hbb_common_modern)
 add_test(NAME test_socket_client_modern COMMAND test_socket_client_modern)
+
+add_executable(test_proxy_modern tests/test_proxy.cpp)
+target_link_libraries(test_proxy_modern PRIVATE hbb_common_modern)
+add_test(NAME test_proxy_modern COMMAND test_proxy_modern)
