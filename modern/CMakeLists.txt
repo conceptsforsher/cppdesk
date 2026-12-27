@@ -74,6 +74,7 @@ add_library(hbb_common_modern STATIC
     libs/base/src/keyboard.cpp
     libs/base/src/fs.cpp
     libs/rustdesk/src/common.cpp
+    libs/rustdesk/src/custom_server.cpp
     ${PB_SRCS}
 )
 target_include_directories(hbb_common_modern
@@ -163,3 +164,7 @@ add_test(NAME test_digest_policy_modern COMMAND test_digest_policy_modern)
 add_executable(test_common_modern tests/test_common_modern.cpp)
 target_link_libraries(test_common_modern PRIVATE hbb_common_modern)
 add_test(NAME test_common_modern COMMAND test_common_modern)
+
+add_executable(test_custom_server_modern tests/test_custom_server.cpp)
+target_link_libraries(test_custom_server_modern PRIVATE hbb_common_modern)
+add_test(NAME test_custom_server_modern COMMAND test_custom_server_modern)
