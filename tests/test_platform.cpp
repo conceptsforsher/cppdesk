@@ -87,6 +87,18 @@ void install_fakes() {
     write_script(g_dir / "sudo",
                  "#!/bin/sh\n"
                  "for a in \"$@\"; do printf '%s\\n' \"$a\"; done > \"$CPPDESK_FAKE_DIR/sudo_args\"\n");
+    write_script(g_dir / "ps",
+                 "#!/bin/sh\n"
+                 "[ -f \"$CPPDESK_FAKE_DIR/ps_out\" ] && cat \"$CPPDESK_FAKE_DIR/ps_out\"\n"
+                 "exit 0\n");
+    write_script(g_dir / "w",
+                 "#!/bin/sh\n"
+                 "[ -f \"$CPPDESK_FAKE_DIR/w_out\" ] && cat \"$CPPDESK_FAKE_DIR/w_out\"\n"
+                 "exit 0\n");
+    write_script(g_dir / "ls",
+                 "#!/bin/sh\n"
+                 "[ -f \"$CPPDESK_FAKE_DIR/ls_out\" ] && cat \"$CPPDESK_FAKE_DIR/ls_out\"\n"
+                 "exit 0\n");
 }
 
 void set_sessions(const std::string& list) {
@@ -261,6 +273,40 @@ void test_misc() {
     platform::lock_screen();  // Super+L through the (null) enigo, on a thread
     std::this_thread::sleep_for(std::chrono::milliseconds(300));
     CHECK(platform::kServiceIntervalMs == 300);
+
+    // Проверка get_cm() через фейковый ps.
+    write_file(g_dir / "ps_out", "root 123 0.0 0.1 /usr/bin/other\n");
+    CHECK(!platform::get_cm());
+    write_file(g_dir / "ps_out", "user 456 0.0 0.1 " + process::current_exe() + " --cm\n");
+    CHECK(platform::get_cm());
+
+    // Проверка get_display() через фейковый w и фоллбек ls -l /tmp/.X11-unix/.
+    set_sessions("      2 1000 alice   seat0 tty2\n");
+    write_file(g_dir / "2.State", "State=active\n");
+    write_file(g_dir / "w_out", "USER TTY FROM LOGIN@ IDLE\nalice :0 :0 10:00 ?xdm?\n");
+    CHECK(platform::get_display() == ":0");
+    write_file(g_dir / "w_out", "USER TTY FROM LOGIN@\n");
+    write_file(g_dir / "ls_out", "srwxrwxrwx 1 alice alice 0 Jan 1 00:00 X1\n");
+    CHECK(platform::get_display() == ":1");
+
+    // Проверка is_login_wayland_file() и get_display_manager().
+    write_file(g_dir / "gdm.conf", "[daemon]\n#WaylandEnable=false\n");
+    CHECK(platform::is_login_wayland_file((g_dir / "gdm.conf").string()));
+    write_file(g_dir / "gdm.conf", "[daemon]\nWaylandEnable=false\n");
+    CHECK(!platform::is_login_wayland_file((g_dir / "gdm.conf").string()));
+    CHECK(!platform::get_display_manager().empty());
+
+    // Проверка start_os_service(): запускает дочерний `--server` и чисто выходит по остановке.
+    set_sessions("No sessions.\n");
+    std::thread stopper([]() {
+        for (int i = 0; i < 60 && !fs::exists(g_dir / "server_started"); ++i) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        }
+        platform::request_stop_os_service();
+    });
+    platform::start_os_service();
+    stopper.join();
+    CHECK(fs::exists(g_dir / "server_started"));
 }
 
 }  // namespace
@@ -268,6 +314,13 @@ void test_misc() {
 int main(int argc, char** argv) {
     if (argc >= 3 && std::strcmp(argv[1], "--child-exit") == 0) {
         return std::atoi(argv[2]);  // run_me target
+    }
+    if (argc >= 2 && std::strcmp(argv[1], "--server") == 0) {
+        if (const char* d = std::getenv("CPPDESK_FAKE_DIR")) {
+            write_file(fs::path(d) / "server_started", "ok");
+        }
+        std::this_thread::sleep_for(std::chrono::seconds(10));
+        return 0;
     }
     char tmpl[] = "/tmp/cppdesk_test_platform_XXXXXX";
     if (!::mkdtemp(tmpl)) {

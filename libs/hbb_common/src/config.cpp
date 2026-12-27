@@ -22,6 +22,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -764,7 +765,37 @@ std::string get_id() {
 }
 
 std::string get_auto_id() {
-    return "";  // mac_address deferred to the platform step
+#if defined(__linux__)
+    // Читаем MAC-адрес первого не-loopback сетевого интерфейса из /sys/class/net/*/address
+    // (mac_address::get_mac_address() parity: младшие 4 байта & 0x1FFFFFFF).
+    std::error_code ec;
+    const fs::path net_dir("/sys/class/net");
+    if (fs::is_directory(net_dir, ec)) {
+        std::vector<fs::path> entries;
+        for (const auto& e : fs::directory_iterator(net_dir, ec)) {
+            entries.push_back(e.path());
+        }
+        std::sort(entries.begin(), entries.end());
+        for (const auto& iface : entries) {
+            if (iface.filename() == "lo") continue;
+            const std::string addr = read_file_str(iface / "address");
+            unsigned int b[6] = {};
+            if (std::sscanf(addr.c_str(), "%x:%x:%x:%x:%x:%x",
+                            &b[0], &b[1], &b[2], &b[3], &b[4], &b[5]) == 6) {
+                const bool all_zero =
+                    (b[0] | b[1] | b[2] | b[3] | b[4] | b[5]) == 0;
+                if (all_zero) continue;
+                uint32_t id = 0;
+                for (int i = 2; i < 6; ++i) {
+                    id = (id << 8) | (b[i] & 0xFFu);
+                }
+                id &= 0x1FFFFFFFu;
+                return std::to_string(id);
+            }
+        }
+    }
+#endif
+    return "";
 }
 
 std::string get_auto_password() {

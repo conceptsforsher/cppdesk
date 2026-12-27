@@ -32,13 +32,13 @@ Method mirrors the `stepbystep` branch of `progressive-server`
 | 18 | [`d1013487`](https://github.com/rustdesk/rustdesk/commit/d1013487e2f3862e2f801ef1a704bb61fdff8bbb) | 2021-03-29 | source code, part 15: enigo input + X11/XFixes cursor capture | `examples/18_d1013487_source_code_part15/` |
 | 19 | [`d1013487`](https://github.com/rustdesk/rustdesk/commit/d1013487e2f3862e2f801ef1a704bb61fdff8bbb) | 2021-03-29 | source code, part 16: magnum-opus + pulsectl + audio pipeline | `examples/19_d1013487_source_code_part16/` |
 | 20 | [`d1013487`](https://github.com/rustdesk/rustdesk/commit/d1013487e2f3862e2f801ef1a704bb61fdff8bbb) | 2021-03-29 | source code, part 17: X11/Win32/macOS clipboard + clipboard_service | `examples/20_d1013487_source_code_part17/` |
+| 21 | [`d1013487`](https://github.com/rustdesk/rustdesk/commit/d1013487e2f3862e2f801ef1a704bb61fdff8bbb) | 2021-03-29 | source code, part 18: full platform layer + systray + Windows IPC | `examples/21_d1013487_source_code_part18/` |
 
 One upstream commit may span several steps when it is too large for a single
 accurate port (here `d1013487`: 175 files). Parts are numbered in the step
 subject until the commit is fully translated.
 
-Next in upstream `master` order: `d1013487` parts 18+ (platform/systray,
-ui, entry), then `f43f5df9`.
+Next in upstream `master` order: `d1013487` part 19 (UI + GTK3 desktop frontend + full `main.cpp`).
 
 Full per-step log: [examples/INDEX.md](examples/INDEX.md).
 
@@ -50,10 +50,10 @@ GitHub Actions is the build environment
 runs ctest, and also builds each protobuf-era snapshot standalone. Agents do
 not build on the development machine (see [AGENTS.md](AGENTS.md)).
 
-Dependencies (Ubuntu): `cmake ninja-build g++ libprotobuf-dev protobuf-compiler
-libsodium-dev libzstd-dev libssl-dev libvpx-dev libyuv-dev libxcb1-dev
-libxcb-shm0-dev libxcb-randr0-dev libxdo-dev libx11-dev libxfixes-dev
-libopus-dev libpulse-dev`. CI runs:
+Dependencies (Ubuntu): `cmake ninja-build g++ pkg-config libprotobuf-dev
+protobuf-compiler libsodium-dev libzstd-dev libssl-dev libvpx-dev libyuv-dev
+libxcb1-dev libxcb-shm0-dev libxcb-randr0-dev libxdo-dev libx11-dev
+libxfixes-dev libopus-dev libpulse-dev libgtk-3-dev`. CI runs:
 
 ```bash
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -65,8 +65,8 @@ ctest --test-dir build --output-on-failure
 Each `examples/NN_*/` snapshot builds standalone the same way:
 
 ```bash
-cmake -B build-20 -S examples/20_d1013487_source_code_part17 -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build-20 --parallel 3
+cmake -B build-21 -S examples/21_d1013487_source_code_part18 -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build-21 --parallel 3
 ```
 
 ## Layout
@@ -139,6 +139,8 @@ examples/
     ... + libs/ src/ include/ tests/ cmake/ LICENSE — full frozen workspace for step 19
   20_d1013487_source_code_part17/
     ... + libs/ src/ include/ tests/ cmake/ LICENSE — full frozen workspace for step 20
+  21_d1013487_source_code_part18/
+    ... + libs/ src/ include/ tests/ cmake/ LICENSE — full frozen workspace for step 21
 ```
 
 Rule: the repo root always reflects the latest translated step; `examples/`

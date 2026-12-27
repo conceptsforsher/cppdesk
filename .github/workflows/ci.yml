@@ -20,12 +20,12 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build g++ \
+          sudo apt-get install -y cmake ninja-build g++ pkg-config \
             libprotobuf-dev protobuf-compiler libsodium-dev \
             libzstd-dev libssl-dev libvpx-dev libyuv-dev \
             libxcb1-dev libxcb-shm0-dev libxcb-randr0-dev \
             libxdo-dev libx11-dev libxfixes-dev \
-            libopus-dev libpulse-dev xvfb
+            libopus-dev libpulse-dev libgtk-3-dev xvfb
 
       - name: Configure
         run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -73,18 +73,19 @@ jobs:
           - 18_d1013487_source_code_part15
           - 19_d1013487_source_code_part16
           - 20_d1013487_source_code_part17
+          - 21_d1013487_source_code_part18
     steps:
       - uses: actions/checkout@v7
 
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build g++ \
+          sudo apt-get install -y cmake ninja-build g++ pkg-config \
             libprotobuf-dev protobuf-compiler libsodium-dev \
             libzstd-dev libssl-dev libvpx-dev libyuv-dev \
             libxcb1-dev libxcb-shm0-dev libxcb-randr0-dev \
             libxdo-dev libx11-dev libxfixes-dev \
-            libopus-dev libpulse-dev
+            libopus-dev libpulse-dev libgtk-3-dev
 
       - name: Configure
         run: cmake -B build -S examples/${{ matrix.snapshot }} -G Ninja -DCMAKE_BUILD_TYPE=Release

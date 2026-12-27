@@ -31,12 +31,13 @@ else()
     target_link_libraries(cppdesk_protobuf INTERFACE ${PROTOBUF_LIBRARY})
 endif()
 
-# Workspace parity: Cargo.toml [workspace] members scrap/hbb_common/enigo/magnum-opus/pulsectl.
+# Workspace parity: Cargo.toml [workspace] members scrap/hbb_common/enigo/magnum-opus/pulsectl/systray.
 add_subdirectory(libs/hbb_common)
 add_subdirectory(libs/scrap)
 add_subdirectory(libs/enigo)
 add_subdirectory(libs/magnum-opus)
 add_subdirectory(libs/pulsectl)
+add_subdirectory(libs/systray-rs)
 # Path dependency of the app crate (Cargo.toml: parity-tokio-ipc = { path =
 # "libs/parity-tokio-ipc" }), the transport under src/ipc.rs. Step 14.
 add_subdirectory(libs/parity-tokio-ipc)
@@ -84,10 +85,12 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_link_libraries(rustdesk PUBLIC ${X11_LIBRARY} ${XFIXES_LIBRARY})
 endif()
 if(WIN32)
-    # build.rs build_windows() parity: compile src/windows.cc into the crate.
-    target_sources(rustdesk PRIVATE src/platform/windows.cc)
-    # Upstream leaves WtsApi32 commented out — same here:
-    # target_link_libraries(rustdesk PRIVATE WtsApi32)
+    # build.rs build_windows() parity: compile src/windows.cc + src/platform/windows.cpp.
+    target_sources(rustdesk PRIVATE src/platform/windows.cc src/platform/windows.cpp)
+    target_link_libraries(rustdesk PUBLIC wtsapi32 advapi32 shell32 user32 gdi32)
+elseif(APPLE)
+    target_sources(rustdesk PRIVATE src/platform/macos.cpp)
+    target_link_libraries(rustdesk PUBLIC "-framework ApplicationServices" "-framework CoreFoundation")
 endif()
 target_include_directories(
     rustdesk
@@ -98,7 +101,7 @@ target_include_directories(
         # (build-time protos_gen, or the checked-in protos/gen fallback)
         ${OPENSSL_INCLUDE_DIR}
 )
-target_link_libraries(rustdesk PUBLIC hbb_common scrap enigo magnum_opus pulsectl parity_tokio_ipc cppdesk_protobuf ${CRYPTO_LIBRARY})
+target_link_libraries(rustdesk PUBLIC hbb_common scrap enigo magnum_opus pulsectl systray parity_tokio_ipc cppdesk_protobuf ${CRYPTO_LIBRARY})
 # NOTE: cppdesk_protobuf is defined above and shared with libs/hbb_common;
 # the app calls libprotobuf directly.
 

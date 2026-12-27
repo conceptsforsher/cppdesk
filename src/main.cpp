@@ -1,7 +1,7 @@
-// main.cpp — cppdesk step 20 (часть 17 upstream d1013487 "source code").
+// main.cpp — cppdesk step 21 (часть 18 upstream d1013487 "source code").
 //
-// Добавлены системный буфер обмена ClipboardContext (X11 ICCCM / Win32 / macOS),
-// функции check_clipboard/update_clipboard и полный цикл clipboard_service.
+// Завершён платформенный слой (Linux start_os_service/get_cm/get_display/Wayland,
+// Windows/macOS модули, Windows named-pipe IPC, MAC auto-ID) и библиотека libs/systray-rs.
 
 #include <cppdesk/version.hpp>
 
@@ -9,6 +9,6 @@
 
 int main() {
     std::cout << "cppdesk " << cppdesk::kVersion
-              << " step 20 (d1013487 part 17): + X11 clipboard + clipboard_service — platform/ui pending.\n";
+              << " step 21 (d1013487 part 18): + platform + systray + win IPC — ui/entry pending.\n";
     return 0;
 }

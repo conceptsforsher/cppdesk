@@ -9,11 +9,21 @@
 
 #include <pulsectl/pulsectl.hpp>
 
+#include <atomic>
+#include <chrono>
+#include <csignal>
 #include <cstdlib>
+#include <fstream>
+#include <iostream>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <thread>
 #include <vector>
+
+#include <signal.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 #include <X11/Xlib.h>
 #include <X11/extensions/Xfixes.h>
@@ -331,6 +341,178 @@ std::string get_pa_source_name(const std::string& desc) {
         }
     }
     return "";
+}
+
+namespace {
+
+std::atomic<bool> g_service_running{false};
+
+void os_service_signal_handler(int /*sig*/) {
+    g_service_running.store(false, std::memory_order_seq_cst);
+}
+
+std::string read_file_to_string(const std::string& path) {
+    std::ifstream in(path, std::ios::binary);
+    if (!in) return "";
+    std::ostringstream ss;
+    ss << in.rdbuf();
+    return ss.str();
+}
+
+}  // namespace
+
+void request_stop_os_service() {
+    g_service_running.store(false, std::memory_order_seq_cst);
+}
+
+bool get_cm() {
+    std::string exe;
+    try {
+        exe = process::current_exe();
+    } catch (const std::exception&) {
+        exe.clear();
+    }
+    const std::string needle = exe + " --cm";
+    if (const auto out = command_stdout("ps", {"aux"})) {
+        for (const std::string& line : lines(*out)) {
+            if (line.find(needle) != std::string::npos) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+std::string get_display() {
+    const std::string user = get_active_username();
+    if (const auto out = command_stdout("w", {user})) {
+        for (const std::string& line : lines(*out)) {
+            const auto fields = split_whitespace(line);
+            if (fields.size() >= 3 && fields[1] == fields[2] && !fields[2].empty() &&
+                fields[2][0] == ':') {
+                return fields[2];
+            }
+        }
+    }
+    // Фоллбек для пользователя gdm (ls -l /tmp/.X11-unix/).
+    if (const auto out = command_stdout("ls", {"-l", "/tmp/.X11-unix/"})) {
+        for (const std::string& line : lines(*out)) {
+            const auto fields = split_whitespace(line);
+            if (fields.size() >= 3 && fields[2] == user) {
+                const std::string& last = fields.back();
+                if (!last.empty() && last[0] == 'X') {
+                    std::string disp = last;
+                    for (char& c : disp) {
+                        if (c == 'X') c = ':';
+                    }
+                    return disp;
+                }
+            }
+        }
+    }
+    return "";
+}
+
+bool is_login_wayland_file(const std::string& conf_path) {
+    const std::string contents = read_file_to_string(conf_path);
+    return contents.find("#WaylandEnable=false") != std::string::npos;
+}
+
+bool is_login_wayland() {
+    return is_login_wayland_file("/etc/gdm3/custom.conf");
+}
+
+void fix_login_wayland() {
+    (void)command_stdout("pkexec", {"sed", "-i", "s/#WaylandEnable=false/WaylandEnable=false/g",
+                                    "/etc/gdm3/custom.conf"});
+}
+
+std::string get_display_manager() {
+    const std::string contents = read_file_to_string("/etc/X11/default-display-manager");
+    if (!contents.empty()) {
+        std::string trimmed = contents;
+        while (!trimmed.empty() && is_rust_whitespace(trimmed.back())) {
+            trimmed.pop_back();
+        }
+        const size_t slash = trimmed.rfind('/');
+        if (slash != std::string::npos && slash + 1 < trimmed.size()) {
+            return trimmed.substr(slash + 1);
+        }
+        if (!trimmed.empty()) {
+            return trimmed;
+        }
+    }
+    return "gdm3";
+}
+
+void start_os_service() {
+    g_service_running.store(true, std::memory_order_seq_cst);
+    std::signal(SIGINT, os_service_signal_handler);
+    std::signal(SIGTERM, os_service_signal_handler);
+
+    std::string uid;
+    std::optional<pid_t> server_pid;
+    bool cm0 = false;
+    auto last_restart = std::chrono::steady_clock::now();
+
+    auto kill_server = [&]() {
+        if (server_pid) {
+            ::kill(*server_pid, SIGKILL);
+            int st = 0;
+            ::waitpid(*server_pid, &st, WNOHANG);
+            std::this_thread::sleep_for(std::chrono::milliseconds(30));
+            last_restart = std::chrono::steady_clock::now();
+        }
+    };
+
+    while (g_service_running.load(std::memory_order_seq_cst)) {
+        const bool cm = get_cm();
+        const std::string tmp = get_active_userid();
+        bool start_new = false;
+        const auto elapsed_s = std::chrono::duration_cast<std::chrono::seconds>(
+                                   std::chrono::steady_clock::now() - last_restart)
+                                   .count();
+        if (tmp != uid && !tmp.empty()) {
+            uid = tmp;
+            const std::string xauth = "/run/user/" + uid + "/gdm/Xauthority";
+            ::setenv("XAUTHORITY", xauth.c_str(), 1);
+            const std::string disp = get_display();
+            ::setenv("DISPLAY", disp.c_str(), 1);
+            kill_server();
+        } else if (!cm && ((cm0 && elapsed_s > 60) || elapsed_s > 3600)) {
+            kill_server();
+        }
+
+        if (server_pid) {
+            int st = 0;
+            const pid_t r = ::waitpid(*server_pid, &st, WNOHANG);
+            if (r == *server_pid || r < 0) {
+                server_pid.reset();
+                start_new = true;
+            }
+        } else {
+            start_new = true;
+        }
+
+        if (start_new && g_service_running.load(std::memory_order_seq_cst)) {
+            try {
+                const intptr_t pid = rustdesk::run_me({"--server"});
+                server_pid = static_cast<pid_t>(pid);
+            } catch (const std::exception&) {
+                // log::error parity.
+            }
+        }
+        cm0 = cm;
+        std::this_thread::sleep_for(std::chrono::milliseconds(kServiceIntervalMs));
+    }
+
+    if (server_pid) {
+        ::kill(*server_pid, SIGKILL);
+        int st = 0;
+        ::waitpid(*server_pid, &st, 0);
+        server_pid.reset();
+    }
+    std::cout << "Exit\n";
 }
 
 }  // namespace rustdesk::platform

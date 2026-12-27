@@ -32,6 +32,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -51,6 +52,35 @@ std::optional<std::pair<int32_t, int32_t>> get_cursor_pos();
 void reset_input_cache();
 std::optional<uint64_t> get_cursor();
 hbb::CursorData get_cursor_data(uint64_t hcursor);
+
+// Супервизор системного сервиса (--service, start_os_service parity).
+void start_os_service();
+// Запросить остановку цикла start_os_service() (аналог Ctrl-C/SIGTERM для тестов).
+void request_stop_os_service();
+
+// Linux-хелперы дисплея и GDM/Wayland (linux.rs).
+bool get_cm();
+std::string get_display();
+bool is_login_wayland();
+bool is_login_wayland_file(const std::string& conf_path);
+void fix_login_wayland();
+std::string get_display_manager();
+
+#if defined(_WIN32)
+bool desktop_changed();
+bool try_change_desktop();
+std::tuple<std::string, std::string, std::string, std::string> get_install_info();
+void install_me(const std::string& options);
+void uninstall_me();
+void update_me();
+std::string get_installed_version();
+void add_recent_document(const std::string& path);
+#endif
+
+#if defined(__APPLE__)
+bool is_process_trusted(bool prompt);
+bool is_can_screen_recording(bool prompt);
+#endif
 
 // `loginctl show-session -p Type <seat0 session>` with "Type=" removed and
 // trailing whitespace trimmed ("x11", "wayland", ... or "").

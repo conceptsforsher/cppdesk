@@ -90,3 +90,5 @@ cppdesk_app_test(test_audio)
 # ClipboardContext (X11 ICCCM) + check_clipboard/update_clipboard + clipboard_service:
 # headless-отказ, сжатие zstd, раундтрип UTF-8 и живой сервис под Xvfb.
 cppdesk_app_test(test_clipboard)
+# libs/systray-rs: GTK3 системный трей (headless-отказ, меню, таймер и события под Xvfb).
+cppdesk_app_test(test_systray)
