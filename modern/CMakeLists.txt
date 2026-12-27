@@ -73,6 +73,7 @@ add_library(hbb_common_modern STATIC
     libs/hbb_common/src/rx_probe.cpp
     libs/base/src/keyboard.cpp
     libs/base/src/fs.cpp
+    libs/rustdesk/src/common.cpp
     ${PB_SRCS}
 )
 target_include_directories(hbb_common_modern
@@ -158,3 +159,7 @@ add_test(NAME test_transfer_job_modern COMMAND test_transfer_job_modern)
 add_executable(test_digest_policy_modern tests/test_digest_policy.cpp)
 target_link_libraries(test_digest_policy_modern PRIVATE hbb_common_modern)
 add_test(NAME test_digest_policy_modern COMMAND test_digest_policy_modern)
+
+add_executable(test_common_modern tests/test_common_modern.cpp)
+target_link_libraries(test_common_modern PRIVATE hbb_common_modern)
+add_test(NAME test_common_modern COMMAND test_common_modern)

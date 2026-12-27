@@ -32,7 +32,7 @@ the same order of magnitude; progress is measured against the table below.
 | M04 | `password_security`, `fingerprint`, `verifier` | 651 + 381 + 257 | **done** (`password_security`, SHA-512/AES fingerprint, OpenSSL TLS config; run pending) |
 | M05 | Transport: `tcp`, `udp`, `stream`, `socket_client`, `proxy`, `tls`, `websocket` | ~3 600 | **in progress** (TCP/UDP, Stream, TLS cache, host/port helpers, proxy parsing; SOCKS/WS connect pending) |
 | M06 | `webrtc` + `libs/base` (fs, platform probes) | 2 844 + 5 800 | **in progress** (base fs listing/validation/TransferJob/digest policy; resume+webrtc/websocket pending) |
-| M07 | `src` foundation: main/core_main/common/config/ipc/rendezvous | ~15 000 | pending |
+| M07 | `src` foundation: main/core_main/common/config/ipc/rendezvous | ~15 000 | **in progress** (common capability gates ported) |
 | M08 | Client: io_loop, login, audio playback, screenshots | 4 771 | pending |
 | M09 | Server: connection, services, video/audio/input/display, Wayland, uinput | 29 468 | pending |
 | M10 | Platform, privacy mode, virtual display | 13 272 + 2 420 | pending |
