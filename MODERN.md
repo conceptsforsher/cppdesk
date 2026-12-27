@@ -30,7 +30,7 @@ the same order of magnitude; progress is measured against the table below.
 | M02 | `base` option keys (166 + 34 re-exported) + `KeyboardMode` | `libs/base/src/config/keys.rs`, `keyboard.rs` | **done** (run #81, 18/18) |
 | M03 | `hbb_common` config core: paths, Config2/options, ID/key pair, peer store, TOML | `config.rs` 3 884 (subset) | **in progress** |
 | M04 | `password_security`, `fingerprint`, `verifier` | 651 + 381 + 257 | **done** (`password_security`, SHA-512/AES fingerprint, OpenSSL TLS config; run pending) |
-| M05 | Transport: `tcp`, `udp`, `stream`, `socket_client`, `proxy`, `tls`, `websocket` | ~3 600 | pending |
+| M05 | Transport: `tcp`, `udp`, `stream`, `socket_client`, `proxy`, `tls`, `websocket` | ~3 600 | **in progress** (UDP direct socket ported; SOCKS/TCP/WS pending) |
 | M06 | `webrtc` + `libs/base` (fs, platform probes) | 2 844 + 5 800 | pending |
 | M07 | `src` foundation: main/core_main/common/config/ipc/rendezvous | ~15 000 | pending |
 | M08 | Client: io_loop, login, audio playback, screenshots | 4 771 | pending |
