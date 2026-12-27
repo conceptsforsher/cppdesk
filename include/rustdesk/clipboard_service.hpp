@@ -1,15 +1,14 @@
-// clipboard_service.hpp — translation of src/server/clipboard_service.rs, part 1.
-// Shell only (NAME + constructor). The poll loop (ClipboardContext +
-// check_clipboard, both clipboard-step items) arrives with the clipboard step.
-
+// clipboard_service.hpp — полный перевод src/server/clipboard_service.rs (step 20).
 #pragma once
 
+#include <rustdesk/common.hpp>
 #include <rustdesk/service.hpp>
 
 namespace rustdesk::clipboard_service {
 
-// NAME re-export parity (common::CLIPBOARD_NAME).
+// NAME / INTERVAL re-export parity (common::CLIPBOARD_NAME / CLIPBOARD_INTERVAL).
 inline constexpr char kName[] = "clipboard";
+inline constexpr uint64_t kIntervalMs = kClipboardIntervalMs;
 
 GenericService create();
 

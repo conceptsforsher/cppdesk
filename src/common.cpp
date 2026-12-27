@@ -287,22 +287,68 @@ intptr_t run_me(const std::vector<std::string>& args) {
     return process::spawn(cmd, args);
 }
 
-void update_clipboard(const hbb::Clipboard& clipboard) {
-    const std::vector<uint8_t> content =
+std::optional<hbb::Message> check_clipboard(ClipboardContext& ctx,
+                                            std::shared_ptr<ClipboardState> old) {
+    std::string content;
+    try {
+        content = ctx.get_contents();
+    } catch (const std::exception&) {
+        return std::nullopt;
+    }
+    if (content.empty() || content.size() >= 2000000) {
+        return std::nullopt;
+    }
+    std::mutex& mu = old ? old->mutex : content_lock();
+    std::string& prev = old ? old->content : shared_content();
+    {
+        std::lock_guard<std::mutex> lock(mu);
+        if (content == prev) {
+            return std::nullopt;
+        }
+        prev = content;
+    }
+    const auto compressed = hbb_common::compress(
+        reinterpret_cast<const uint8_t*>(content.data()), content.size(),
+        hbb_common::kCompressLevel);
+    const bool is_compressed = !compressed.empty() && compressed.size() < content.size();
+    hbb::Message msg;
+    auto* cb = msg.mutable_clipboard();
+    cb->set_compress(is_compressed);
+    if (is_compressed) {
+        cb->set_content(compressed.data(), compressed.size());
+    } else {
+        cb->set_content(content.data(), content.size());
+    }
+    return msg;
+}
+
+void update_clipboard(const hbb::Clipboard& clipboard, std::shared_ptr<ClipboardState> old) {
+    const std::vector<uint8_t> bytes =
         clipboard.compress()
             ? hbb_common::decompress(reinterpret_cast<const uint8_t*>(clipboard.content().data()),
                                      clipboard.content().size())
             : std::vector<uint8_t>(clipboard.content().begin(), clipboard.content().end());
-    if (!hbb_common::json::is_valid_utf8(
-            std::string_view(reinterpret_cast<const char*>(content.data()), content.size()))) {
+    const std::string_view sv(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+    if (!hbb_common::json::is_valid_utf8(sv)) {
         return;  // String::from_utf8 failed
     }
-    // match ClipboardContext::new(): the clipboard seam (see the header)
-    // always takes the Err arm for now:
-    // log::error!("Failed to create clipboard context: {}", err);
-    // The Ok arm, for the clipboard step:
-    //   *CONTENT.lock().unwrap() = content.clone();
-    //   allow_err!(ctx.set_contents(content));
+    const std::string content(sv);
+    try {
+        ClipboardContext ctx = ClipboardContext::create();
+        std::mutex& mu = old ? old->mutex : content_lock();
+        std::string& prev = old ? old->content : shared_content();
+        {
+            std::lock_guard<std::mutex> lock(mu);
+            prev = content;
+        }
+        try {
+            ctx.set_contents(content);
+        } catch (const std::exception&) {
+            // allow_err! parity.
+        }
+    } catch (const std::exception&) {
+        // log::error!("Failed to create clipboard context: {}", err) parity.
+    }
 }
 
 void test_nat_type() {

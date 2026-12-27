@@ -14,11 +14,15 @@
 
 #pragma once
 
+#include <rustdesk/clipboard.hpp>
+
 #include <hbb_common/config.hpp>
 #include <hbb_common/util.hpp>
 
 #include <cstdint>
+#include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -60,13 +64,12 @@ intptr_t run_me(const std::vector<std::string>& args);
 std::vector<float> resample_channels(const float* data, size_t len, uint32_t sample_rate0,
                                      uint32_t sample_rate, uint16_t channels);
 
-// update_clipboard(clipboard, None): the server side, CONTENT as `old`.
-// Decompresses when flagged and requires UTF-8 (String::from_utf8), then
-// opens a ClipboardContext. Clipboard seam: copypasta (clipboard step)
-// arrives later; until then ClipboardContext::new() fails like on a host
-// without a display, so the content is dropped and CONTENT is left alone
-// (upstream logs "Failed to create clipboard context").
-void update_clipboard(const hbb::Clipboard& clipboard);
+// Синхронизация буфера обмена (check_clipboard / update_clipboard parity).
+// При old == nullptr используется глобальное состояние хоста (content_lock/shared_content).
+std::optional<hbb::Message> check_clipboard(ClipboardContext& ctx,
+                                            std::shared_ptr<ClipboardState> old = nullptr);
+void update_clipboard(const hbb::Clipboard& clipboard,
+                      std::shared_ptr<ClipboardState> old = nullptr);
 
 // Rendezvous / NAT / update tasks (each spawns a detached worker thread).
 // hbb_common timeouts in ms flow straight through.

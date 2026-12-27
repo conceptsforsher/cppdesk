@@ -62,6 +62,7 @@ add_library(rustdesk STATIC
     src/server.cpp
     src/audio_service.cpp
     src/video_service.cpp
+    src/clipboard.cpp
     src/clipboard_service.cpp
     src/input_service.cpp
     src/ipc.cpp

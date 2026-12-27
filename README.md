@@ -31,13 +31,14 @@ Method mirrors the `stepbystep` branch of `progressive-server`
 | 17 | [`d1013487`](https://github.com/rustdesk/rustdesk/commit/d1013487e2f3862e2f801ef1a704bb61fdff8bbb) | 2021-03-29 | source code, part 14: scrap capture + VP9 video pipeline | `examples/17_d1013487_source_code_part14/` |
 | 18 | [`d1013487`](https://github.com/rustdesk/rustdesk/commit/d1013487e2f3862e2f801ef1a704bb61fdff8bbb) | 2021-03-29 | source code, part 15: enigo input + X11/XFixes cursor capture | `examples/18_d1013487_source_code_part15/` |
 | 19 | [`d1013487`](https://github.com/rustdesk/rustdesk/commit/d1013487e2f3862e2f801ef1a704bb61fdff8bbb) | 2021-03-29 | source code, part 16: magnum-opus + pulsectl + audio pipeline | `examples/19_d1013487_source_code_part16/` |
+| 20 | [`d1013487`](https://github.com/rustdesk/rustdesk/commit/d1013487e2f3862e2f801ef1a704bb61fdff8bbb) | 2021-03-29 | source code, part 17: X11/Win32/macOS clipboard + clipboard_service | `examples/20_d1013487_source_code_part17/` |
 
 One upstream commit may span several steps when it is too large for a single
 accurate port (here `d1013487`: 175 files). Parts are numbered in the step
 subject until the commit is fully translated.
 
-Next in upstream `master` order: `d1013487` parts 17+ (clipboard,
-platform/systray, ui, entry), then `f43f5df9`.
+Next in upstream `master` order: `d1013487` parts 18+ (platform/systray,
+ui, entry), then `f43f5df9`.
 
 Full per-step log: [examples/INDEX.md](examples/INDEX.md).
 
@@ -64,8 +65,8 @@ ctest --test-dir build --output-on-failure
 Each `examples/NN_*/` snapshot builds standalone the same way:
 
 ```bash
-cmake -B build-19 -S examples/19_d1013487_source_code_part16 -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build-19 --parallel 3
+cmake -B build-20 -S examples/20_d1013487_source_code_part17 -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build-20 --parallel 3
 ```
 
 ## Layout
@@ -136,6 +137,8 @@ examples/
     ... + libs/ src/ include/ tests/ cmake/ LICENSE — full frozen workspace for step 18
   19_d1013487_source_code_part16/
     ... + libs/ src/ include/ tests/ cmake/ LICENSE — full frozen workspace for step 19
+  20_d1013487_source_code_part17/
+    ... + libs/ src/ include/ tests/ cmake/ LICENSE — full frozen workspace for step 20
 ```
 
 Rule: the repo root always reflects the latest translated step; `examples/`

@@ -1,7 +1,7 @@
-// main.cpp — cppdesk step 19 (часть 16 upstream d1013487 "source code").
+// main.cpp — cppdesk step 20 (часть 17 upstream d1013487 "source code").
 //
-// Добавлены libs/magnum-opus (libopus), libs/pulsectl (libpulse/libpulse-simple),
-// ресемплер common::resample_channels, полный audio_service и client::AudioHandler.
+// Добавлены системный буфер обмена ClipboardContext (X11 ICCCM / Win32 / macOS),
+// функции check_clipboard/update_clipboard и полный цикл clipboard_service.
 
 #include <cppdesk/version.hpp>
 
@@ -9,6 +9,6 @@
 
 int main() {
     std::cout << "cppdesk " << cppdesk::kVersion
-              << " step 19 (d1013487 part 16): + magnum-opus + pulsectl + audio — clipboard/ui pending.\n";
+              << " step 20 (d1013487 part 17): + X11 clipboard + clipboard_service — platform/ui pending.\n";
     return 0;
 }
