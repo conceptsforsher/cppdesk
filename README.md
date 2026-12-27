@@ -33,12 +33,11 @@ Method mirrors the `stepbystep` branch of `progressive-server`
 | 19 | [`d1013487`](https://github.com/rustdesk/rustdesk/commit/d1013487e2f3862e2f801ef1a704bb61fdff8bbb) | 2021-03-29 | source code, part 16: magnum-opus + pulsectl + audio pipeline | `examples/19_d1013487_source_code_part16/` |
 | 20 | [`d1013487`](https://github.com/rustdesk/rustdesk/commit/d1013487e2f3862e2f801ef1a704bb61fdff8bbb) | 2021-03-29 | source code, part 17: X11/Win32/macOS clipboard + clipboard_service | `examples/20_d1013487_source_code_part17/` |
 | 21 | [`d1013487`](https://github.com/rustdesk/rustdesk/commit/d1013487e2f3862e2f801ef1a704bb61fdff8bbb) | 2021-03-29 | source code, part 18: full platform layer + systray + Windows IPC | `examples/21_d1013487_source_code_part18/` |
+| 22 | [`d1013487`](https://github.com/rustdesk/rustdesk/commit/d1013487e2f3862e2f801ef1a704bb61fdff8bbb) | 2021-03-29 | source code, part 19: full UI, native GTK3+Cairo frontend, complete main.cpp | `examples/22_d1013487_source_code_part19/` |
 
 One upstream commit may span several steps when it is too large for a single
-accurate port (here `d1013487`: 175 files). Parts are numbered in the step
-subject until the commit is fully translated.
-
-Next in upstream `master` order: `d1013487` part 19 (UI + GTK3 desktop frontend + full `main.cpp`).
+accurate port (here `d1013487`: 175 files). All 19 parts of `d1013487` (v1.1.2)
+are now completely translated to C++20.
 
 Full per-step log: [examples/INDEX.md](examples/INDEX.md).
 
@@ -59,14 +58,14 @@ libxfixes-dev libopus-dev libpulse-dev libgtk-3-dev`. CI runs:
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel 3
 ctest --test-dir build --output-on-failure
-./build/cppdesk
+./build/cppdesk --version
 ```
 
 Each `examples/NN_*/` snapshot builds standalone the same way:
 
 ```bash
-cmake -B build-21 -S examples/21_d1013487_source_code_part18 -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build-21 --parallel 3
+cmake -B build-22 -S examples/22_d1013487_source_code_part19 -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build-22 --parallel 3
 ```
 
 ## Layout
@@ -84,7 +83,8 @@ libs/hbb_common/
   protos/gen/               — checked-in protoc output (fallback when protoc is missing;
                               CI generates at build time)
 libs/parity-tokio-ipc/      — vendored IPC transport (lib.rs + unix.rs; step 14, MIT/Apache-2.0)
-src/main.cpp                — live placeholder binary (tracks HEAD step)
+src/main.cpp                — full application entry point (--server/--service/--cm/--connect/-p/GUI, step 22)
+src/ui/                     — UI controllers (ui.cpp, cm.cpp, remote.cpp, macos.cpp) + native GTK3+Cairo frontend (gtk_ui.cpp)
 src/common.cpp              — app entry-layer impl (NAT/rendezvous/update tasks, step 08)
 src/ipc.cpp                 — src/ipc.rs impl (IPC daemon, framing, client helpers, step 14)
 src/platform/windows.cc     — upstream Win32 helpers, verbatim (WIN32-only build)
@@ -141,6 +141,8 @@ examples/
     ... + libs/ src/ include/ tests/ cmake/ LICENSE — full frozen workspace for step 20
   21_d1013487_source_code_part18/
     ... + libs/ src/ include/ tests/ cmake/ LICENSE — full frozen workspace for step 21
+  22_d1013487_source_code_part19/
+    ... + libs/ src/ include/ tests/ cmake/ LICENSE — full frozen workspace for step 22 (complete d1013487 translation)
 ```
 
 Rule: the repo root always reflects the latest translated step; `examples/`

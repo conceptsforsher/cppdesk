@@ -47,9 +47,9 @@ jobs:
             exit 1
           }
 
-      # The step banner each snapshot README quotes.
+      # Проверка собранного бинарника (CLI-флаги версии и справки).
       - name: Smoke
-        run: ./build/cppdesk
+        run: ./build/cppdesk --version && ./build/cppdesk --help
 
   snapshots:
     # The README promises each examples/NN_*/ snapshot builds standalone.
@@ -74,6 +74,7 @@ jobs:
           - 19_d1013487_source_code_part16
           - 20_d1013487_source_code_part17
           - 21_d1013487_source_code_part18
+          - 22_d1013487_source_code_part19
     steps:
       - uses: actions/checkout@v7
 

@@ -92,3 +92,6 @@ cppdesk_app_test(test_audio)
 cppdesk_app_test(test_clipboard)
 # libs/systray-rs: GTK3 системный трей (headless-отказ, меню, таймер и события под Xvfb).
 cppdesk_app_test(test_systray)
+# src/ui/{ui,cm,remote,gtk_ui}.cpp + src/main.cpp: контроллер UI, ConnectionManager _cm IPC + FS,
+# сквозной RemoteHandler/io_loop (VP9/курсор/чат/файлы) и живые GTK3+Cairo окна под Xvfb.
+cppdesk_app_test(test_ui)

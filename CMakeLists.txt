@@ -69,6 +69,10 @@ add_library(rustdesk STATIC
     src/ipc.cpp
     src/port_forward.cpp
     src/cli.cpp
+    src/ui/ui.cpp
+    src/ui/cm.cpp
+    src/ui/remote.cpp
+    src/ui/gtk_ui.cpp
     # std::process / whoami stand-ins (process.hpp, whoami.hpp)
     src/process.cpp
     src/whoami.cpp
@@ -89,7 +93,7 @@ if(WIN32)
     target_sources(rustdesk PRIVATE src/platform/windows.cc src/platform/windows.cpp)
     target_link_libraries(rustdesk PUBLIC wtsapi32 advapi32 shell32 user32 gdi32)
 elseif(APPLE)
-    target_sources(rustdesk PRIVATE src/platform/macos.cpp)
+    target_sources(rustdesk PRIVATE src/platform/macos.cpp src/ui/macos.cpp)
     target_link_libraries(rustdesk PUBLIC "-framework ApplicationServices" "-framework CoreFoundation")
 endif()
 target_include_directories(
