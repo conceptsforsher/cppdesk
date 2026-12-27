@@ -201,23 +201,31 @@ void test_end_to_end_port_forward_with_server() {
     const uint16_t target_port = target_listener->local_addr()->port;
 
     std::atomic<bool> target_stop{false};
+    std::vector<std::thread> target_workers;
     std::thread target_thread([&] {
-        auto s = target_listener->accept(5000);
-        if (!s) {
-            return;
-        }
-        s->set_raw();
+        // При первом пустом LoginRequest и повторном LoginRequest с паролем
+        // сервер дважды открывает TCP-соединение к целевому адресу — принимаем
+        // все входящие подключения до остановки теста.
         while (!target_stop.load()) {
-            auto data = s->next_timeout(500);
-            if (!data) {
-                if (s->peer_closed()) {
-                    break;
-                }
+            auto s = target_listener->accept(200);
+            if (!s) {
                 continue;
             }
-            if (!data->empty()) {
-                s->send_bytes(*data);
-            }
+            target_workers.emplace_back([sock = std::move(*s), &target_stop]() mutable {
+                sock.set_raw();
+                while (!target_stop.load()) {
+                    auto data = sock.next_timeout(200);
+                    if (!data) {
+                        if (sock.peer_closed()) {
+                            break;
+                        }
+                        continue;
+                    }
+                    if (!data->empty()) {
+                        sock.send_bytes(*data);
+                    }
+                }
+            });
         }
     });
 
@@ -311,6 +319,9 @@ void test_end_to_end_port_forward_with_server() {
     target_stop.store(true);
     server_thread.join();
     target_thread.join();
+    for (auto& w : target_workers) {
+        w.join();
+    }
 }
 
 }  // namespace
