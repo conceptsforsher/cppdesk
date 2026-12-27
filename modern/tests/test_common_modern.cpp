@@ -40,12 +40,19 @@ void test_numlock() {
     REQUIRE(!rustdesk::valid_for_numlock(x));
 }
 
+void test_identity() {
+    REQUIRE(!rustdesk::whoami_hostname().empty());
+    REQUIRE(rustdesk::hostname() == rustdesk::whoami_hostname());
+    REQUIRE(rustdesk::username().find('\0') == std::string::npos);
+}
+
 }  // namespace
 
 int main() {
     try {
         test_version_gates();
         test_numlock();
+        test_identity();
     } catch (const std::exception& e) {
         std::fprintf(stderr, "test_common_modern exception: %s\n", e.what());
         return 1;

@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 #include "message.pb.h"
 
@@ -31,5 +32,14 @@ bool is_support_relative_mouse_mode(const std::string& ver);
 bool is_support_relative_mouse_mode_num(int64_t ver);
 
 bool valid_for_numlock(const hbb::KeyEvent& evt);
+
+// Identity helpers (whoami crate parity).
+std::string username();
+std::string whoami_hostname();
+std::string hostname();
+
+// Spawns the current executable with args (std::process::Command parity from
+// run_me); throws std::system_error on spawn failure.
+int run_me(const std::vector<std::string>& args);
 
 }  // namespace rustdesk
