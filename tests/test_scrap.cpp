@@ -269,12 +269,13 @@ void test_xvfb_live_capture_and_video_service() {
     rustdesk::VideoHandler vh;
     for (int attempt = 0; attempt < 20 && !got_decoded_frame; ++attempt) {
         auto msg = q->wait_receive(500);
-        if (!msg) {
+        if (!msg || !*msg) {
             continue;
         }
-        if (msg->union_case() == hbb::Message::kVideoFrame &&
-            msg->video_frame().union_case() == hbb::VideoFrame::kVp9S) {
-            if (vh.handle_vp9s(msg->video_frame().vp9s())) {
+        const hbb::Message& m = **msg;
+        if (m.union_case() == hbb::Message::kVideoFrame &&
+            m.video_frame().union_case() == hbb::VideoFrame::kVp9S) {
+            if (vh.handle_vp9s(m.video_frame().vp9s())) {
                 got_decoded_frame = true;
             }
         }
