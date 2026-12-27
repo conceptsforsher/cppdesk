@@ -1,13 +1,7 @@
-// main.cpp — cppdesk step 15 (part 12 of upstream d1013487 "source code").
+// main.cpp — cppdesk step 16 (часть 13 upstream d1013487 "source code").
 //
-// src/main.rs argv dispatch (--server, --cm, --service, ...) is deferred
-// until the ui and the rest of the platform layer land, so the binary stays a
-// step placeholder. It links the rustdesk library: the server connection
-// loop and entry points (start_server, RendezvousMediator::start_all) on top
-// of ipc, client, mediator and hbb_common.
-//
-// Build + test happen in GitHub Actions (.github/workflows/ci.yml); see
-// README.md for the equivalent local commands.
+// Добавлены src/port_forward.cpp и src/cli.cpp; полный argv-диспетчер
+// (--server, --service, --cm, --connect, ...) появится на финальном шаге UI.
 
 #include <cppdesk/version.hpp>
 
@@ -15,6 +9,6 @@
 
 int main() {
     std::cout << "cppdesk " << cppdesk::kVersion
-              << " step 15 (d1013487 part 12): + server connection — ui/platform pending.\n";
+              << " step 16 (d1013487 part 13): + port_forward + cli — media/ui pending.\n";
     return 0;
 }

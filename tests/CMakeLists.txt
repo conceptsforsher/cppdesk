@@ -75,3 +75,6 @@ cppdesk_app_test(test_platform)
 # and as a re-exec'd `--cm` child for start_ipc's spawn path), port
 # forwarding to a local echo server, and the login-failure limits.
 cppdesk_app_test(test_connection)
+# src/port_forward.rs + src/cli.rs: разбор аргументов, CLI-сессия и сквозной
+# проброс TCP-туннеля через реальный rustdesk::Server и Connection::start.
+cppdesk_app_test(test_port_forward)

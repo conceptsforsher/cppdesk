@@ -63,6 +63,8 @@ add_library(rustdesk STATIC
     src/clipboard_service.cpp
     src/input_service.cpp
     src/ipc.cpp
+    src/port_forward.cpp
+    src/cli.cpp
     # std::process / whoami stand-ins (process.hpp, whoami.hpp)
     src/process.cpp
     src/whoami.cpp
