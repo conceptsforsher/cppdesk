@@ -45,6 +45,10 @@ Full per-step log: [examples/INDEX.md](examples/INDEX.md).
 Completeness audit (upstream inventory, per-module mapping, known gaps,
 and why the modern RustDesk is much larger than `d1013487`): [PARITY.md](PARITY.md).
 
+A second, still-in-progress track targets present-day RustDesk (v1.5.5,
+`8cf2266`); its plan and progress table live in [MODERN.md](MODERN.md) and the
+code in [modern/](modern/). The CI job `modern` builds it independently.
+
 Each CI run publishes a downloadable Linux binary as the
 `cppdesk-linux-x86_64` artifact.
 

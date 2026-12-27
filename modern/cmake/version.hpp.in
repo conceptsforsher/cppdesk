@@ -1,0 +1,9 @@
+// Generated for cppdesk-modern (build.rs gen_version() parity).
+#pragma once
+
+namespace cppdesk_modern {
+
+inline constexpr char kVersion[] = "@PROJECT_VERSION@";
+inline constexpr char kBuildDate[] = "@CPPDESK_MODERN_BUILD_DATE@";
+
+}  // namespace cppdesk_modern

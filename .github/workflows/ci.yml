@@ -85,6 +85,38 @@ jobs:
       - name: Smoke
         run: ./build/cppdesk --version && ./build/cppdesk --help
 
+  modern:
+    # New translation track targeting present-day RustDesk (see modern/README.md).
+    # Kept separate from the 2021 build above; both must stay green.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build g++ \
+            libprotobuf-dev protobuf-compiler libzstd-dev
+
+      - name: Configure
+        run: cmake -B build-modern -S modern -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: |
+          set -o pipefail
+          cmake --build build-modern --parallel 3 2>&1 | tee /tmp/modern-build.log || {
+            grep -E "error:|fatal error:|undefined reference|FAILED:|ld returned" /tmp/modern-build.log | head -n 10 | while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          }
+
+      - name: Test
+        run: |
+          set -o pipefail
+          ctest --test-dir build-modern --output-on-failure --timeout 60 2>&1 | tee /tmp/modern-test.log || {
+            grep -E "FAIL|Failed|Timeout|SegFault|Aborted|tests failed" /tmp/modern-test.log | head -n 10 | while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          }
+
   snapshots:
     # The README promises each examples/NN_*/ snapshot builds standalone.
     # Snapshots 01-06 carry no code; 07 is the first with protobuf.
