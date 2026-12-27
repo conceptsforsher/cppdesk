@@ -62,6 +62,7 @@ add_library(hbb_common_modern STATIC
     libs/hbb_common/src/config.cpp
     libs/hbb_common/src/password_security.cpp
     libs/hbb_common/src/tls_verifier.cpp
+    libs/hbb_common/src/fingerprint.cpp
     libs/hbb_common/src/log_throttle.cpp
     libs/hbb_common/src/rx_probe.cpp
     libs/base/src/keyboard.cpp
@@ -110,3 +111,7 @@ add_test(NAME test_password_security_modern COMMAND test_password_security_moder
 add_executable(test_tls_verifier_modern tests/test_tls_verifier.cpp)
 target_link_libraries(test_tls_verifier_modern PRIVATE hbb_common_modern)
 add_test(NAME test_tls_verifier_modern COMMAND test_tls_verifier_modern)
+
+add_executable(test_fingerprint_modern tests/test_fingerprint.cpp)
+target_link_libraries(test_fingerprint_modern PRIVATE hbb_common_modern)
+add_test(NAME test_fingerprint_modern COMMAND test_fingerprint_modern)
