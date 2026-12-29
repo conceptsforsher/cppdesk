@@ -506,6 +506,7 @@ ClientConnectResult RustDeskClient::connect_stream(hbb_common::Stream stream,
             }
             res.verified_remote_dtls_fp = *remote_fp;
             res.negotiated_kx_version = 0;
+            impl_->stream->set_key({});
 
             hbb::Message pk_msg;
             pk_msg.mutable_public_key()->set_kx_version(0);

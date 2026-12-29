@@ -372,8 +372,10 @@ bool ServerConnection::run_handshake() {
         transcript.picked = picked;
         stream_.set_negotiated_key(sym_key, /*is_initiator=*/false, transcript);
     } else {
-        // WebRTC is already DTLS 1.2 encrypted; verify DTLS handshake is live.
-        if (!stream_.is_secured()) return false;
+        // WebRTC is already DTLS 1.2 encrypted; verify peer DTLS cert is present
+        // and latch peer_verified via set_key (upstream WebRTCStream::set_key parity).
+        if (!stream_.dtls_fingerprint(/*local=*/false).has_value()) return false;
+        stream_.set_key({});
     }
 
     stream_.set_max_packet_length(hbb_common::kMaxFrameLength);

@@ -119,6 +119,9 @@ target_link_libraries(base_modern PUBLIC hbb_common_modern)
 # --- Workspace libraries ----------------------------------------------------
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(CAIRO REQUIRED IMPORTED_TARGET cairo)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    pkg_check_modules(DBUS REQUIRED IMPORTED_TARGET dbus-1)
+endif()
 
 add_subdirectory(libs/magnum-opus)
 add_subdirectory(libs/pulsectl)
@@ -195,12 +198,18 @@ add_library(rustdesk_core_modern STATIC
     src/server/services.cpp
     src/server/connection.cpp
     src/server/server.cpp
+    src/server/wayland_service.cpp
+    src/server/camera_service.cpp
+    src/server/recording_service.cpp
+    src/server/switch_sides_and_voice.cpp
     src/client/screenshot.cpp
     src/client/audio_playback.cpp
     src/client/client.cpp
+    src/client/client_engines.cpp
     src/ui_interface.cpp
     src/ui_session_interface.cpp
     src/ui_cm_interface.cpp
+    src/tray_and_account.cpp
     src/core_main.cpp
     src/platform/linux.cpp
 )
@@ -212,7 +221,7 @@ target_link_libraries(rustdesk_core_modern
     PRIVATE CURL::libcurl PkgConfig::CAIRO ${SODIUM_LIBRARY} ${XXHASH_LIBRARY})
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_link_libraries(rustdesk_core_modern
-        PRIVATE X11::X11 ${XRANDR_LIBRARY} ${XFIXES_LIBRARY} ${PAM_LIBRARY} ${UTIL_LIBRARY})
+        PRIVATE X11::X11 ${XRANDR_LIBRARY} ${XFIXES_LIBRARY} ${PAM_LIBRARY} ${UTIL_LIBRARY} PkgConfig::DBUS)
 endif()
 
 # --- Native GTK3 + Cairo Desktop UI (rustdesk_ui_gtk_modern) ----------------
@@ -291,3 +300,4 @@ cppdesk_modern_test(test_wave5b_ui_cli tests/test_wave5b_ui_cli.cpp rustdesk_cor
 if(GTK3_FOUND)
     cppdesk_modern_test(test_ui_gtk3_modern tests/test_ui_gtk3_modern.cpp rustdesk_ui_gtk_modern ${SODIUM_LIBRARY})
 endif()
+cppdesk_modern_test(test_wave7_parity tests/test_wave7_parity.cpp rustdesk_core_modern ${SODIUM_LIBRARY})
