@@ -170,6 +170,18 @@ struct EphemeralDtlsIdentity {
         o.pkey = nullptr;
         o.cert = nullptr;
     }
+    EphemeralDtlsIdentity& operator=(EphemeralDtlsIdentity&& o) noexcept {
+        if (this != &o) {
+            if (cert) X509_free(cert);
+            if (pkey) EVP_PKEY_free(pkey);
+            pkey = o.pkey;
+            cert = o.cert;
+            fingerprint_sha256 = std::move(o.fingerprint_sha256);
+            o.pkey = nullptr;
+            o.cert = nullptr;
+        }
+        return *this;
+    }
 
     static EphemeralDtlsIdentity generate() {
         EphemeralDtlsIdentity id;
@@ -752,7 +764,7 @@ struct WebRTCStream::State {
             return;
         }
         if (type == kDcTypeData) {
-            rx_probe.record_rx();
+            rx_probe.add(len - kDcHeaderSize);
             if (seq >= next_recv_seq && reorder_buf.find(seq) == reorder_buf.end()) {
                 reorder_buf.emplace(
                     seq, std::make_pair(flags, std::vector<uint8_t>(data + kDcHeaderSize, data + len)));
@@ -1004,7 +1016,7 @@ WebRTCStream WebRTCStream::create(const WebRtcOptions& opts) {
 
     sockaddr_storage bind_ss{};
     socklen_t bind_len = 0;
-    ResolvedAddr bind_req{opts.bind_ip, opts.bind_port, is_v6 ? AF_INET6 : AF_INET};
+    ResolvedAddr bind_req{is_v6 ? AF_INET6 : AF_INET, opts.bind_ip, opts.bind_port};
     if (!resolved_to_sockaddr(bind_req, bind_ss, bind_len) ||
         ::bind(st->udp_fd, reinterpret_cast<const sockaddr*>(&bind_ss), bind_len) != 0) {
         throw std::runtime_error("WebRTCStream: failed to bind UDP socket");
@@ -1190,7 +1202,7 @@ std::optional<bool> WebRTCStream::is_remote_ipv6() const {
 }
 
 uint64_t WebRTCStream::rx_progress() const {
-    return state_ ? state_->rx_probe.snapshot() : 0;
+    return state_ ? state_->rx_probe.get() : 0;
 }
 
 std::string WebRTCStream::session_key() const {

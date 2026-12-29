@@ -260,7 +260,7 @@ void test_proxy_tunnels() {
 
     // SOCKS5 UDP header encode/decode (IPv4 + IPv6)
     {
-        const ResolvedAddr dst4{"203.0.113.42", 21116, AF_INET};
+        const ResolvedAddr dst4{AF_INET, "203.0.113.42", 21116};
         const std::vector<uint8_t> payload{1, 2, 3, 4, 5};
         const auto pkt4 = socks5_encode_udp_header(dst4, payload.data(), payload.size());
         const auto dec4 = socks5_decode_udp_packet(pkt4.data(), pkt4.size());
@@ -268,7 +268,7 @@ void test_proxy_tunnels() {
         REQUIRE(dec4->first.ip == "203.0.113.42" && dec4->first.port == 21116);
         REQUIRE(dec4->second == payload);
 
-        const ResolvedAddr dst6{"2001:db8::1", 21117, AF_INET6};
+        const ResolvedAddr dst6{AF_INET6, "2001:db8::1", 21117};
         const auto pkt6 = socks5_encode_udp_header(dst6, payload.data(), payload.size());
         const auto dec6 = socks5_decode_udp_packet(pkt6.data(), pkt6.size());
         REQUIRE(dec6.has_value());
@@ -443,7 +443,7 @@ void test_webrtc_and_unified_stream() {
         REQUIRE(is_stun_packet(req.data(), req.size()));
         REQUIRE(!is_dtls_packet(req.data(), req.size()));
 
-        const ResolvedAddr r4{"198.51.100.7", 54321, AF_INET};
+        const ResolvedAddr r4{AF_INET, "198.51.100.7", 54321};
         const auto resp4 = stun_encode_binding_response(tx, r4);
         const auto parsed4 = stun_parse_binding_response(resp4.data(), resp4.size());
         REQUIRE(parsed4.has_value());
@@ -451,7 +451,7 @@ void test_webrtc_and_unified_stream() {
         REQUIRE(parsed4->mapped_addr.ip == "198.51.100.7");
         REQUIRE(parsed4->mapped_addr.port == 54321);
 
-        const ResolvedAddr r6{"2001:db8::42", 44332, AF_INET6};
+        const ResolvedAddr r6{AF_INET6, "2001:db8::42", 44332};
         const auto resp6 = stun_encode_binding_response(tx, r6);
         const auto parsed6 = stun_parse_binding_response(resp6.data(), resp6.size());
         REQUIRE(parsed6.has_value());

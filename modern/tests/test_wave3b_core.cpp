@@ -274,12 +274,12 @@ void test_rendezvous_mediator() {
 
     // AddrMangle IPv4 + IPv6 roundtrip
     {
-        const hbb_common::ResolvedAddr a4{"198.51.100.99", 21116, AF_INET};
+        const hbb_common::ResolvedAddr a4{AF_INET, "198.51.100.99", 21116};
         const auto m4 = mangle_addr(a4);
         const auto u4 = unmangle_addr(m4.data(), m4.size());
         REQUIRE(u4.has_value() && u4->ip == a4.ip && u4->port == a4.port);
 
-        const hbb_common::ResolvedAddr a6{"2001:db8::cafe", 21118, AF_INET6};
+        const hbb_common::ResolvedAddr a6{AF_INET6, "2001:db8::cafe", 21118};
         const auto m6 = mangle_addr(a6);
         const auto u6 = unmangle_addr(m6.data(), m6.size());
         REQUIRE(u6.has_value() && u6->ip == a6.ip && u6->port == a6.port);

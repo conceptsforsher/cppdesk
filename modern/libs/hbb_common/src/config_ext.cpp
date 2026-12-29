@@ -71,7 +71,7 @@ const toml::Value* find_key(const toml::Table& t, const std::string& k) {
 
 std::string get_str(const toml::Table& t, const std::string& k) {
     if (const auto* v = find_key(t, k)) {
-        if (const auto* s = std::get_if<std::string>(v)) return *s;
+        if (const auto* s = std::get_if<std::string>(&v->data)) return *s;
     }
     return {};
 }
@@ -79,23 +79,22 @@ std::string get_str(const toml::Table& t, const std::string& k) {
 std::vector<std::string> get_str_vec(const toml::Table& t, const std::string& k) {
     std::vector<std::string> out;
     if (const auto* v = find_key(t, k)) {
-        if (const auto* arr = std::get_if<toml::Array>(v)) {
+        if (const auto* arr = std::get_if<toml::Value::Array>(&v->data)) {
             for (const auto& item : *arr) {
-                if (const auto* s = std::get_if<std::string>(&item)) out.push_back(*s);
+                if (const auto* s = std::get_if<std::string>(&item.data)) out.push_back(*s);
             }
         }
     }
     return out;
 }
 
-std::unordered_map<std::string, std::string> get_str_map(const toml::Table& t,
-                                                         const std::string& k) {
+std::unordered_map<std::string, std::string> get_str_map(const toml::Document& doc,
+                                                         const std::string& table_name) {
     std::unordered_map<std::string, std::string> out;
-    if (const auto* v = find_key(t, k)) {
-        if (const auto* tbl = std::get_if<toml::Table>(v)) {
-            for (const auto& [mk, mv] : *tbl) {
-                if (const auto* s = std::get_if<std::string>(&mv)) out[mk] = *s;
-            }
+    auto it = doc.tables.find(table_name);
+    if (it != doc.tables.end()) {
+        for (const auto& [mk, mv] : it->second) {
+            if (const auto* s = std::get_if<std::string>(&mv.data)) out[mk] = *s;
         }
     }
     return out;
@@ -104,13 +103,13 @@ std::unordered_map<std::string, std::string> get_str_map(const toml::Table& t,
 toml::Table to_toml_str_map(const std::unordered_map<std::string, std::string>& m) {
     toml::Table t;
     for (const auto& [k, v] : m) {
-        t[k] = v;
+        t[k] = toml::Value(v);
     }
     return t;
 }
 
-toml::Array to_toml_str_vec(const std::vector<std::string>& v) {
-    toml::Array a;
+toml::Value::Array to_toml_str_vec(const std::vector<std::string>& v) {
+    toml::Value::Array a;
     a.reserve(v.size());
     for (const auto& s : v) a.emplace_back(s);
     return a;
@@ -139,7 +138,7 @@ bool json_bool(const json::Object& obj, const std::string& key) {
 
 int64_t json_i64(const json::Object& obj, const std::string& key) {
     if (const auto* v = json_field(obj, key)) {
-        if (const auto* n = v->as_int()) return *n;
+        if (const auto n = v->as_i64()) return *n;
     }
     return 0;
 }
@@ -157,11 +156,12 @@ LocalConfig LocalConfig::load() {
     const std::string raw = read_file_str(file());
     if (raw.empty()) return cfg;
     try {
-        const toml::Table t = toml::parse(raw);
+        const toml::Document doc = toml::parse(raw);
+        const toml::Table& t = doc.root;
         if (const auto* sz = find_key(t, "size")) {
-            if (const auto* arr = std::get_if<toml::Array>(sz)) {
+            if (const auto* arr = std::get_if<toml::Value::Array>(&sz->data)) {
                 for (size_t i = 0; i < 4 && i < arr->size(); ++i) {
-                    if (const auto* n = std::get_if<int64_t>(&(*arr)[i])) {
+                    if (const auto* n = std::get_if<int64_t>(&(*arr)[i].data)) {
                         cfg.size[i] = static_cast<int32_t>(*n);
                     }
                 }
@@ -170,24 +170,24 @@ LocalConfig LocalConfig::load() {
         cfg.fav = get_str_vec(t, "fav");
         cfg.remote_id = get_str(t, "remote_id");
         cfg.kb_layout_type = get_str(t, "kb_layout_type");
-        cfg.options = get_str_map(t, "options");
-        cfg.ui_flutter = get_str_map(t, "ui_flutter");
+        cfg.options = get_str_map(doc, "options");
+        cfg.ui_flutter = get_str_map(doc, "ui_flutter");
     } catch (...) {
     }
     return cfg;
 }
 
 void LocalConfig::store() const {
-    toml::Table t;
-    toml::Array sz;
+    toml::Document doc;
+    toml::Value::Array sz;
     for (int32_t v : size) sz.emplace_back(static_cast<int64_t>(v));
-    t["size"] = std::move(sz);
-    t["fav"] = to_toml_str_vec(fav);
-    t["remote_id"] = remote_id;
-    t["kb_layout_type"] = kb_layout_type;
-    t["options"] = to_toml_str_map(options);
-    t["ui_flutter"] = to_toml_str_map(ui_flutter);
-    write_file_str_atomic(file(), toml::serialize(t));
+    doc.root["size"] = toml::Value(std::move(sz));
+    doc.root["fav"] = toml::Value(to_toml_str_vec(fav));
+    doc.root["remote_id"] = toml::Value(remote_id);
+    doc.root["kb_layout_type"] = toml::Value(kb_layout_type);
+    doc.tables["options"] = to_toml_str_map(options);
+    doc.tables["ui_flutter"] = to_toml_str_map(ui_flutter);
+    write_file_str_atomic(file(), toml::emit(doc));
 }
 
 std::string LocalConfig::get_kb_layout_type() {
@@ -354,17 +354,17 @@ UserDefaultConfig UserDefaultConfig::load() {
     const std::string raw = read_file_str(file());
     if (raw.empty()) return cfg;
     try {
-        const toml::Table t = toml::parse(raw);
-        cfg.options = get_str_map(t, "options");
+        const toml::Document doc = toml::parse(raw);
+        cfg.options = get_str_map(doc, "options");
     } catch (...) {
     }
     return cfg;
 }
 
 void UserDefaultConfig::store() const {
-    toml::Table t;
-    t["options"] = to_toml_str_map(options);
-    write_file_str_atomic(file(), toml::serialize(t));
+    toml::Document doc;
+    doc.tables["options"] = to_toml_str_map(options);
+    write_file_str_atomic(file(), toml::emit(doc));
 }
 
 std::string UserDefaultConfig::get(const std::string& key) const {
@@ -530,9 +530,9 @@ std::unordered_map<std::string, std::string> Status::get_all() {
     const std::string raw = read_file_str(file());
     if (raw.empty()) return out;
     try {
-        const toml::Table t = toml::parse(raw);
-        for (const auto& [k, v] : t) {
-            if (const auto* s = std::get_if<std::string>(&v)) out[k] = *s;
+        const toml::Document doc = toml::parse(raw);
+        for (const auto& [k, v] : doc.root) {
+            if (const auto* s = std::get_if<std::string>(&v.data)) out[k] = *s;
         }
     } catch (...) {
     }
@@ -554,7 +554,9 @@ void Status::set(const std::string& k, const std::string& v) {
     } else {
         all[k] = v;
     }
-    write_file_str_atomic(file(), toml::serialize(to_toml_str_map(all)));
+    toml::Document doc;
+    doc.root = to_toml_str_map(all);
+    write_file_str_atomic(file(), toml::emit(doc));
 }
 
 // --- Policy Overrides & Mode Flags -------------------------------------------

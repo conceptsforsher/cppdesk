@@ -222,8 +222,8 @@ std::optional<IpcData> IpcData::from_json(const std::string& raw) {
                 out.str_val = *m.value.as_string();
             } else if (m.key == "s2" && m.value.as_string()) {
                 out.str_val2 = *m.value.as_string();
-            } else if (m.key == "i" && m.value.as_int()) {
-                out.int_val = *m.value.as_int();
+            } else if (m.key == "i" && m.value.as_i64()) {
+                out.int_val = *m.value.as_i64();
             } else if (m.key == "b" && m.value.as_bool()) {
                 out.bool_val = *m.value.as_bool();
             } else if (m.key == "raw" && m.value.as_string()) {

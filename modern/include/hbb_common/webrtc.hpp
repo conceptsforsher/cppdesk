@@ -31,7 +31,7 @@ inline constexpr size_t kWebRtcMaxFragmentPayload = 60'000;
 inline constexpr size_t kWebRtcRecvBufSize = 64 * 1024;
 inline constexpr uint8_t kWebRtcFragMore = 1;
 inline constexpr uint8_t kWebRtcFragEnd = 0;
-inline constexpr size_t kWebRtcMaxRecvMessage = BytesCodec::kDefaultMaxFrameLength;
+inline constexpr size_t kWebRtcMaxRecvMessage = kMaxFrameLength;
 
 // Upstream DEFAULT_ICE_SERVERS (4 independent STUN providers).
 inline constexpr const char* kDefaultIceServers[] = {
@@ -219,8 +219,9 @@ public:
     static size_t active_session_count();
     static void clear_closed_sessions();
 
-private:
     struct State;
+
+private:
     explicit WebRTCStream(std::shared_ptr<State> state) : state_(std::move(state)) {}
 
     std::shared_ptr<State> state_;

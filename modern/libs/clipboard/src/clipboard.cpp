@@ -334,7 +334,7 @@ ClipboardFile ClipboardFile::from_json(const std::string& raw) {
     auto i32_f = [&](const std::string& k) -> int32_t {
         if (c) {
             if (const auto* v = find_f(*c, k)) {
-                if (const auto* n = v->as_int()) return static_cast<int32_t>(*n);
+                if (const auto n = v->as_i64()) return static_cast<int32_t>(*n);
             }
         }
         return 0;
@@ -354,7 +354,7 @@ ClipboardFile ClipboardFile::from_json(const std::string& raw) {
                 if (const auto* arr = v->as_array()) {
                     out.reserve(arr->size());
                     for (const auto& el : *arr) {
-                        if (const auto* n = el.as_int()) out.push_back(static_cast<uint8_t>(*n));
+                        if (const auto n = el.as_i64()) out.push_back(static_cast<uint8_t>(*n));
                     }
                 }
             }
@@ -404,9 +404,9 @@ ClipboardFile ClipboardFile::from_json(const std::string& raw) {
                 if (const auto* arr = v->as_array()) {
                     for (const auto& pair_v : *arr) {
                         if (const auto* pa = pair_v.as_array(); pa && pa->size() == 2) {
-                            if (pa->at(0).as_int() && pa->at(1).as_string()) {
+                            if (pa->at(0).as_i64() && pa->at(1).as_string()) {
                                 fl.format_list.emplace_back(
-                                    static_cast<int32_t>(*pa->at(0).as_int()),
+                                    static_cast<int32_t>(*pa->at(0).as_i64()),
                                     *pa->at(1).as_string());
                             }
                         }
@@ -423,8 +423,8 @@ ClipboardFile ClipboardFile::from_json(const std::string& raw) {
                 if (const auto* arr = v->as_array()) {
                     for (const auto& pair_v : *arr) {
                         if (const auto* pa = pair_v.as_array(); pa && pa->size() == 2) {
-                            if (pa->at(0).as_string() && pa->at(1).as_uint()) {
-                                ff.files.emplace_back(*pa->at(0).as_string(), *pa->at(1).as_uint());
+                            if (pa->at(0).as_string() && pa->at(1).as_u64()) {
+                                ff.files.emplace_back(*pa->at(0).as_string(), *pa->at(1).as_u64());
                             }
                         }
                     }
