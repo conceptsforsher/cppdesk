@@ -139,6 +139,7 @@ Encoder::Encoder(const Config& config, uint32_t num_threads)
     int speed = config.speed > 0 ? config.speed : 6;
 
     c.g_threads = resolve_threads(num_threads);
+    c.g_lag_in_frames = 0;
     c.g_error_resilient = VPX_ERROR_RESILIENT_DEFAULT;
     c.rc_end_usage = VPX_CBR;
     c.kf_mode = VPX_KF_DISABLED;

@@ -442,7 +442,7 @@ std::string app_dir_name(std::string_view exe) {
     const std::filesystem::path p(replaced);
     std::string stem = p.filename().string();
     const size_t dot = stem.rfind('.');
-    if (dot != std::string::npos && dot > 0) {
+    if (dot != std::string::npos) {
         stem.resize(dot);
     }
     const std::string normalized = trim_ascii(to_lower_ascii(stem));

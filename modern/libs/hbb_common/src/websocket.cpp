@@ -1248,6 +1248,9 @@ int WsFramedStream::raw_read(uint8_t* dst, size_t max_len, std::optional<uint64_
     }
 
     while (true) {
+        if (!nonblocking && timeout_ms.has_value()) {
+            if (!wait_fd(POLLIN, timeout_ms)) return -2;
+        }
         const ssize_t n = ::recv(fd_, dst, max_len, nonblocking ? MSG_DONTWAIT : 0);
         if (n >= 0) return static_cast<int>(n);
         if (errno == EINTR) continue;
@@ -1495,6 +1498,9 @@ std::unique_ptr<WsFramedStream> WsFramedStream::connect_ex(
 
             auto stream = std::unique_ptr<WsFramedStream>(
                 new WsFramedStream(fd, ssl, /*is_client=*/true, laddr));
+            // Ownership of fd and ssl has transferred to `stream`.
+            fd = -1;
+            ssl = nullptr;
             stream->send_timeout_ms_ = budget;
             stream->perform_client_handshake(parsed, budget);
 
@@ -1502,6 +1508,7 @@ std::unique_ptr<WsFramedStream> WsFramedStream::connect_ex(
             // after CONNECT succeeded the inner stream owns `fd` and its own `ssl`.
             if (outer_ssl != nullptr) {
                 SSL_free(outer_ssl);
+                outer_ssl = nullptr;
             }
             if (parsed.secure) {
                 upsert_tls_cache(effective_url, TlsType::Rustls, effective_danger);
@@ -1510,7 +1517,7 @@ std::unique_ptr<WsFramedStream> WsFramedStream::connect_ex(
         } catch (...) {
             if (ssl != nullptr) SSL_free(ssl);
             if (outer_ssl != nullptr) SSL_free(outer_ssl);
-            ::close(fd);
+            if (fd >= 0) ::close(fd);
             throw;
         }
     } catch (const std::exception& e) {

@@ -49,11 +49,16 @@ void test_color_conversions_and_vpx() {
     scrap::Encoder enc(cfg, 2);
     scrap::Decoder dec(scrap::VideoCodecId::VP9, 2);
     auto frames = enc.encode(0, i420);
+    if (frames.empty()) frames = enc.flush();
     REQUIRE(!frames.empty());
-    REQUIRE(frames[0].key);
-    auto imgs = dec.decode(frames[0].data);
-    REQUIRE(!imgs.empty());
-    REQUIRE(imgs[0].width() == w && imgs[0].height() == h);
+    if (!frames.empty()) {
+        REQUIRE(frames[0].key);
+        auto imgs = dec.decode(frames[0].data);
+        REQUIRE(!imgs.empty());
+        if (!imgs.empty()) {
+            REQUIRE(imgs[0].width() == w && imgs[0].height() == h);
+        }
+    }
 
     // BGRA -> I444 -> BGRA round-trip
     std::vector<uint8_t> i444, bgra_back;

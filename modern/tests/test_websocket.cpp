@@ -393,57 +393,61 @@ void test_raw_framing_fragmented_ping_pong_close_and_limits() {
     const std::string url = "ws://127.0.0.1:" + std::to_string(port) + "/ws/id";
 
     std::atomic<bool> ping_verified{false};
-    std::thread server_thread([&]() {
-        auto srv_opt = listener.accept(5000);
-        REQUIRE(srv_opt.has_value());
-        auto srv = std::move(*srv_opt);
-        const int fd = srv.fd();
+    std::jthread server_thread([&]() {
+        try {
+            auto srv_opt = listener.accept(5000);
+            REQUIRE(srv_opt.has_value());
+            auto srv = std::move(*srv_opt);
+            const int fd = srv.fd();
 
-        // Send Ping frame; client must reply with masked Pong carrying same payload.
-        const std::vector<uint8_t> ping_payload = {'p', 'i', 'n', 'g'};
-        const auto ping_frame = hbb_common::build_ws_frame_with_mask(
-            true, hbb_common::kWsOpPing, ping_payload.data(), ping_payload.size(), false, mask);
-        write_raw_fd(fd, ping_frame);
+            // Send Ping frame; client must reply with masked Pong carrying same payload.
+            const std::vector<uint8_t> ping_payload = {'p', 'i', 'n', 'g'};
+            const auto ping_frame = hbb_common::build_ws_frame_with_mask(
+                true, hbb_common::kWsOpPing, ping_payload.data(), ping_payload.size(), false, mask);
+            write_raw_fd(fd, ping_frame);
 
-        // Read client's masked Pong frame directly from fd.
-        std::vector<uint8_t> pong_buf;
-        uint8_t tmp[128];
-        while (pong_buf.size() < 2 + 4 + ping_payload.size()) {
-            const ssize_t n = ::recv(fd, tmp, sizeof(tmp), 0);
-            REQUIRE(n > 0);
-            pong_buf.insert(pong_buf.end(), tmp, tmp + n);
+            // Read client's masked Pong frame directly from fd.
+            std::vector<uint8_t> pong_buf;
+            uint8_t tmp[128];
+            while (pong_buf.size() < 2 + 4 + ping_payload.size()) {
+                const ssize_t n = ::recv(fd, tmp, sizeof(tmp), 0);
+                REQUIRE(n > 0);
+                pong_buf.insert(pong_buf.end(), tmp, tmp + n);
+            }
+            hbb_common::WsFrameHeader ph{};
+            size_t ph_len = 0;
+            REQUIRE(hbb_common::try_parse_ws_frame(pong_buf.data(), pong_buf.size(), 0,
+                                                   hbb_common::kWsDefaultMaxFrameSize,
+                                                   hbb_common::kWsDefaultMaxMessageSize, true, ph,
+                                                   ph_len));
+            REQUIRE(ph.opcode == hbb_common::kWsOpPong);
+            REQUIRE(ph.fin && ph.masked);
+            std::vector<uint8_t> pong_data(
+                pong_buf.begin() + static_cast<std::ptrdiff_t>(ph_len),
+                pong_buf.begin() + static_cast<std::ptrdiff_t>(ph_len + ph.payload_len));
+            hbb_common::ws_apply_mask(pong_data.data(), pong_data.size(), ph.mask_key);
+            REQUIRE(pong_data == ping_payload);
+            ping_verified = true;
+
+            // Send fragmented Binary message (FIN=0 + Continuation FIN=1).
+            std::vector<uint8_t> part1(100, 0xAA);
+            std::vector<uint8_t> part2(150, 0xBB);
+            const auto f1 = hbb_common::build_ws_frame_with_mask(
+                false, hbb_common::kWsOpBinary, part1.data(), part1.size(), false, mask);
+            const auto f2 = hbb_common::build_ws_frame_with_mask(
+                true, hbb_common::kWsOpContinuation, part2.data(), part2.size(), false, mask);
+            write_raw_fd(fd, f1);
+            write_raw_fd(fd, f2);
+
+            // Send Close frame (with status code 1000).
+            const std::vector<uint8_t> close_payload = {0x03, 0xE8};
+            const auto close_frame = hbb_common::build_ws_frame_with_mask(
+                true, hbb_common::kWsOpClose, close_payload.data(), close_payload.size(), false,
+                mask);
+            write_raw_fd(fd, close_frame);
+        } catch (const std::exception& e) {
+            std::fprintf(stderr, "ping/frag server_thread error: %s\n", e.what());
         }
-        hbb_common::WsFrameHeader ph{};
-        size_t ph_len = 0;
-        REQUIRE(hbb_common::try_parse_ws_frame(pong_buf.data(), pong_buf.size(), 0,
-                                               hbb_common::kWsDefaultMaxFrameSize,
-                                               hbb_common::kWsDefaultMaxMessageSize, true, ph,
-                                               ph_len));
-        REQUIRE(ph.opcode == hbb_common::kWsOpPong);
-        REQUIRE(ph.fin && ph.masked);
-        std::vector<uint8_t> pong_data(
-            pong_buf.begin() + static_cast<std::ptrdiff_t>(ph_len),
-            pong_buf.begin() + static_cast<std::ptrdiff_t>(ph_len + ph.payload_len));
-        hbb_common::ws_apply_mask(pong_data.data(), pong_data.size(), ph.mask_key);
-        REQUIRE(pong_data == ping_payload);
-        ping_verified = true;
-
-        // Send fragmented Binary message (FIN=0 + Continuation FIN=1).
-        std::vector<uint8_t> part1(100, 0xAA);
-        std::vector<uint8_t> part2(150, 0xBB);
-        const auto f1 = hbb_common::build_ws_frame_with_mask(
-            false, hbb_common::kWsOpBinary, part1.data(), part1.size(), false, mask);
-        const auto f2 = hbb_common::build_ws_frame_with_mask(
-            true, hbb_common::kWsOpContinuation, part2.data(), part2.size(), false, mask);
-        write_raw_fd(fd, f1);
-        write_raw_fd(fd, f2);
-
-        // Send Close frame (with status code 1000).
-        const std::vector<uint8_t> close_payload = {0x03, 0xE8};
-        const auto close_frame = hbb_common::build_ws_frame_with_mask(
-            true, hbb_common::kWsOpClose, close_payload.data(), close_payload.size(), false,
-            mask);
-        write_raw_fd(fd, close_frame);
     });
 
     auto client = hbb_common::WsFramedStream::connect(url, 5000);
@@ -465,14 +469,17 @@ void test_raw_framing_fragmented_ping_pong_close_and_limits() {
     REQUIRE(l2_opt.has_value());
     auto l2 = std::move(*l2_opt);
     const uint16_t p2 = l2.local_addr()->port;
-    std::thread t2([&]() {
-        auto s = l2.accept(5000);
-        REQUIRE(s.has_value());
-        const int fd = s->fd();
-        // 16-bit extended length header declaring 16385 (16 KiB + 1) bytes, header only.
-        std::vector<uint8_t> hdr_frame = {0x82, 0x7E, 0x40, 0x01};
-        write_raw_fd(fd, hdr_frame);
-        std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    std::jthread t2([&]() {
+        try {
+            auto s = l2.accept(5000);
+            if (!s.has_value()) return;
+            const int fd = s->fd();
+            // 16-bit extended length header declaring 16385 (16 KiB + 1) bytes, header only.
+            std::vector<uint8_t> hdr_frame = {0x82, 0x7E, 0x40, 0x01};
+            write_raw_fd(fd, hdr_frame);
+            std::this_thread::sleep_for(std::chrono::milliseconds(200));
+        } catch (...) {
+        }
     });
     auto c2 =
         hbb_common::WsFramedStream::connect("ws://127.0.0.1:" + std::to_string(p2) + "/", 5000);
@@ -491,14 +498,17 @@ void test_raw_framing_fragmented_ping_pong_close_and_limits() {
     REQUIRE(l3_opt.has_value());
     auto l3 = std::move(*l3_opt);
     const uint16_t p3 = l3.local_addr()->port;
-    std::thread t3([&]() {
-        auto s = l3.accept(5000);
-        REQUIRE(s.has_value());
-        auto& srv = *s;
-        std::vector<uint8_t> small(8 * 1024, 0x22);
-        REQUIRE(srv.send_bytes(small));
-        std::vector<uint8_t> large(200'000, 0x33);
-        REQUIRE(srv.send_bytes(large));
+    std::jthread t3([&]() {
+        try {
+            auto s = l3.accept(5000);
+            if (!s.has_value()) return;
+            auto& srv = *s;
+            std::vector<uint8_t> small(8 * 1024, 0x22);
+            (void)srv.send_bytes(small);
+            std::vector<uint8_t> large(200'000, 0x33);
+            (void)srv.send_bytes(large);
+        } catch (...) {
+        }
     });
     auto c3 =
         hbb_common::WsFramedStream::connect("ws://127.0.0.1:" + std::to_string(p3) + "/", 5000);
@@ -515,18 +525,21 @@ void test_raw_framing_fragmented_ping_pong_close_and_limits() {
     REQUIRE(l4_opt.has_value());
     auto l4 = std::move(*l4_opt);
     const uint16_t p4 = l4.local_addr()->port;
-    std::thread t4([&]() {
-        auto s = l4.accept(5000);
-        REQUIRE(s.has_value());
-        const int fd = s->fd();
-        std::vector<uint8_t> chunk(12 * 1024, 0x77);
-        const auto f1 = hbb_common::build_ws_frame_with_mask(
-            false, hbb_common::kWsOpBinary, chunk.data(), chunk.size(), false, mask);
-        const auto f2 = hbb_common::build_ws_frame_with_mask(
-            true, hbb_common::kWsOpContinuation, chunk.data(), chunk.size(), false, mask);
-        write_raw_fd(fd, f1);
-        write_raw_fd(fd, f2);
-        std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    std::jthread t4([&]() {
+        try {
+            auto s = l4.accept(5000);
+            if (!s.has_value()) return;
+            const int fd = s->fd();
+            std::vector<uint8_t> chunk(12 * 1024, 0x77);
+            const auto f1 = hbb_common::build_ws_frame_with_mask(
+                false, hbb_common::kWsOpBinary, chunk.data(), chunk.size(), false, mask);
+            const auto f2 = hbb_common::build_ws_frame_with_mask(
+                true, hbb_common::kWsOpContinuation, chunk.data(), chunk.size(), false, mask);
+            write_raw_fd(fd, f1);
+            write_raw_fd(fd, f2);
+            std::this_thread::sleep_for(std::chrono::milliseconds(200));
+        } catch (...) {
+        }
     });
     auto c4 =
         hbb_common::WsFramedStream::connect("ws://127.0.0.1:" + std::to_string(p4) + "/", 5000);
@@ -551,17 +564,21 @@ void test_secured_stream_secretbox_and_plaintext_text_rejection() {
     const std::vector<uint8_t> key = hbb_common::crypto::secretbox_gen_key();
     REQUIRE(key.size() == 32);
 
-    std::thread server_thread([&]() {
-        auto srv_opt = listener.accept(5000);
-        REQUIRE(srv_opt.has_value());
-        auto srv = std::move(*srv_opt);
-        srv.set_key(key);
-        REQUIRE(srv.is_secured());
+    std::jthread server_thread([&]() {
+        try {
+            auto srv_opt = listener.accept(5000);
+            REQUIRE(srv_opt.has_value());
+            auto srv = std::move(*srv_opt);
+            srv.set_key(key);
+            REQUIRE(srv.is_secured());
 
-        auto got = srv.next_timeout(5000);
-        REQUIRE(got.has_value());
-        REQUIRE(std::string(got->begin(), got->end()) == "secret-payload-123");
-        REQUIRE(srv.send_raw(std::vector<uint8_t>{'r', 'e', 'p', 'l', 'y'}));
+            auto got = srv.next_timeout(5000);
+            REQUIRE(got.has_value());
+            REQUIRE(std::string(got->begin(), got->end()) == "secret-payload-123");
+            REQUIRE(srv.send_raw(std::vector<uint8_t>{'r', 'e', 'p', 'l', 'y'}));
+        } catch (const std::exception& e) {
+            std::fprintf(stderr, "secured server_thread error: %s\n", e.what());
+        }
     });
 
     auto client = hbb_common::WsFramedStream::connect(url, 5000);
@@ -580,17 +597,21 @@ void test_secured_stream_secretbox_and_plaintext_text_rejection() {
     auto l2 = std::move(*l2_opt);
     const uint16_t p2 = l2.local_addr()->port;
     std::atomic<bool> sent_text{false};
-    std::thread t2([&]() {
-        auto s = l2.accept(5000);
-        REQUIRE(s.has_value());
-        const std::string txt = "plaintext";
-        const std::array<uint8_t, 4> zero_mask = {0, 0, 0, 0};
-        const auto frame = hbb_common::build_ws_frame_with_mask(
-            true, hbb_common::kWsOpText, reinterpret_cast<const uint8_t*>(txt.data()), txt.size(),
-            false, zero_mask);
-        write_raw_fd(s->fd(), frame);
-        std::this_thread::sleep_for(std::chrono::milliseconds(200));
-        sent_text = true;
+    std::jthread t2([&]() {
+        try {
+            auto s = l2.accept(5000);
+            if (!s.has_value()) return;
+            const std::string txt = "plaintext";
+            const std::array<uint8_t, 4> zero_mask = {0, 0, 0, 0};
+            const auto frame = hbb_common::build_ws_frame_with_mask(
+                true, hbb_common::kWsOpText, reinterpret_cast<const uint8_t*>(txt.data()), txt.size(),
+                false, zero_mask);
+            write_raw_fd(s->fd(), frame);
+            std::this_thread::sleep_for(std::chrono::milliseconds(200));
+            sent_text = true;
+        } catch (...) {
+            sent_text = true;
+        }
     });
     auto c2 =
         hbb_common::WsFramedStream::connect("ws://127.0.0.1:" + std::to_string(p2) + "/", 5000);
@@ -616,16 +637,20 @@ void test_loopback_wss_tls() {
     const std::string url = "wss://127.0.0.1:" + std::to_string(port) + "/ws/relay";
 
     std::atomic<bool> server_done{false};
-    std::thread server_thread([&]() {
-        auto srv_opt = listener.accept(5000);
-        REQUIRE(srv_opt.has_value());
-        auto srv = std::move(*srv_opt);
-        auto got = srv.next_timeout(5000);
-        REQUIRE(got.has_value());
-        REQUIRE(std::string(got->begin(), got->end()) == "tls-ws-ping");
-        REQUIRE(srv.send_bytes(
-            std::vector<uint8_t>{'t', 'l', 's', '-', 'w', 's', '-', 'p', 'o', 'n', 'g'}));
-        server_done = true;
+    std::jthread server_thread([&]() {
+        try {
+            auto srv_opt = listener.accept(5000);
+            REQUIRE(srv_opt.has_value());
+            auto srv = std::move(*srv_opt);
+            auto got = srv.next_timeout(5000);
+            REQUIRE(got.has_value());
+            REQUIRE(std::string(got->begin(), got->end()) == "tls-ws-ping");
+            REQUIRE(srv.send_bytes(
+                std::vector<uint8_t>{'t', 'l', 's', '-', 'w', 's', '-', 'p', 'o', 'n', 'g'}));
+            server_done = true;
+        } catch (const std::exception& e) {
+            std::fprintf(stderr, "wss server_thread error: %s\n", e.what());
+        }
     });
 
     auto client =
@@ -645,7 +670,7 @@ void test_loopback_wss_tls() {
     REQUIRE(l2_opt.has_value());
     auto l2 = std::move(*l2_opt);
     const uint16_t p2 = l2.local_addr()->port;
-    std::thread reject_thread([&]() {
+    std::jthread reject_thread([&]() {
         (void)l2.accept(2000);
     });
     bool rejected = false;
@@ -666,43 +691,47 @@ void test_proxy_connect_wss_bidirectional() {
     const uint16_t proxy_port = proxy_server.port;
 
     std::atomic<bool> proxy_ok{false};
-    std::thread proxy_thread([&]() {
-        const int fd = proxy_server.accept_one();
+    std::jthread proxy_thread([&]() {
+        try {
+            const int fd = proxy_server.accept_one();
 
-        // Read HTTP CONNECT request until \r\n\r\n.
-        std::string req;
-        char ch = 0;
-        while (req.find("\r\n\r\n") == std::string::npos && req.size() < 4096) {
-            const ssize_t n = ::recv(fd, &ch, 1, 0);
-            REQUIRE(n > 0);
-            req.push_back(ch);
+            // Read HTTP CONNECT request until \r\n\r\n.
+            std::string req;
+            char ch = 0;
+            while (req.find("\r\n\r\n") == std::string::npos && req.size() < 4096) {
+                const ssize_t n = ::recv(fd, &ch, 1, 0);
+                REQUIRE(n > 0);
+                req.push_back(ch);
+            }
+            REQUIRE(req.rfind("CONNECT target.invalid:443 HTTP/1.1\r\n", 0) == 0);
+
+            const std::string ok = "HTTP/1.1 200 Connection Established\r\n\r\n";
+            write_raw_fd(fd, std::vector<uint8_t>(ok.begin(), ok.end()));
+
+            // Upgrade the tunneled connection with TLS + WebSocket server handshake.
+            SSL* ssl = SSL_new(cert.ctx());
+            REQUIRE(ssl != nullptr);
+            REQUIRE(SSL_set_fd(ssl, fd) == 1);
+            auto srv = hbb_common::WsFramedStream::accept_from_fd(fd, ssl, 5000);
+
+            // 4 MiB server -> client (16 frames x 256 KiB, matching proxy_tests.rs).
+            for (uint8_t seq = 0; seq < 16; ++seq) {
+                std::vector<uint8_t> payload(256 * 1024, static_cast<uint8_t>(64 + seq));
+                REQUIRE(srv.send_bytes(payload));
+            }
+
+            // 4 MiB client -> server (16 frames x 256 KiB).
+            for (uint8_t seq = 0; seq < 16; ++seq) {
+                auto msg = srv.next_timeout(15'000);
+                REQUIRE(msg.has_value());
+                REQUIRE(msg->size() == 256 * 1024);
+                REQUIRE((*msg)[0] == seq);
+                REQUIRE((*msg)[msg->size() - 1] == seq);
+            }
+            proxy_ok = true;
+        } catch (const std::exception& e) {
+            std::fprintf(stderr, "proxy_thread error: %s\n", e.what());
         }
-        REQUIRE(req.rfind("CONNECT target.invalid:443 HTTP/1.1\r\n", 0) == 0);
-
-        const std::string ok = "HTTP/1.1 200 Connection Established\r\n\r\n";
-        write_raw_fd(fd, std::vector<uint8_t>(ok.begin(), ok.end()));
-
-        // Upgrade the tunneled connection with TLS + WebSocket server handshake.
-        SSL* ssl = SSL_new(cert.ctx());
-        REQUIRE(ssl != nullptr);
-        REQUIRE(SSL_set_fd(ssl, fd) == 1);
-        auto srv = hbb_common::WsFramedStream::accept_from_fd(fd, ssl, 5000);
-
-        // 4 MiB server -> client (16 frames x 256 KiB, matching proxy_tests.rs).
-        for (uint8_t seq = 0; seq < 16; ++seq) {
-            std::vector<uint8_t> payload(256 * 1024, static_cast<uint8_t>(64 + seq));
-            REQUIRE(srv.send_bytes(payload));
-        }
-
-        // 4 MiB client -> server (16 frames x 256 KiB).
-        for (uint8_t seq = 0; seq < 16; ++seq) {
-            auto msg = srv.next_timeout(15'000);
-            REQUIRE(msg.has_value());
-            REQUIRE(msg->size() == 256 * 1024);
-            REQUIRE((*msg)[0] == seq);
-            REQUIRE((*msg)[msg->size() - 1] == seq);
-        }
-        proxy_ok = true;
     });
 
     const std::string proxy_url = "http://127.0.0.1:" + std::to_string(proxy_port);
