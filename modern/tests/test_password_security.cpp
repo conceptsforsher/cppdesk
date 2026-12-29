@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // test_password_security.cpp — M04 password_security: envelope round-trips,
 // temporary password policy, approve modes.
 #include <hbb_common/config.hpp>

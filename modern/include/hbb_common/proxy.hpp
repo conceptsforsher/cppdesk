@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // proxy.hpp — translation of modern libs/hbb_common/src/proxy.rs (parsing).
 //
 // Ported: Auth (Basic), ProxyScheme (http/https/socks5), URL -> scheme parsing

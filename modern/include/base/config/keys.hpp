@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // config_keys.hpp — GENERATED from rustdesk@8cf2266 (do not hand-edit).
 // hbb_common/src/config.rs `pub mod keys` and base/src/config/keys.rs.
 #pragma once

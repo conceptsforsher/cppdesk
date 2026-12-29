@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // test_common_modern.cpp — M07 src/common capability gates.
 #include <rustdesk/common.hpp>
 

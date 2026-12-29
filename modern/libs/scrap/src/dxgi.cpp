@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // dxgi.cpp — port of libs/scrap/src/dxgi/{mod,gdi}.rs for Windows (DXGI + GDI).
 #ifdef _WIN32
 

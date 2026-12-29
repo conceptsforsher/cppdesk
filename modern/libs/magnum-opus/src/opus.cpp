@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // opus.cpp — implementation of libs/magnum-opus on top of system libopus.
 #include <magnum_opus/opus.hpp>
 

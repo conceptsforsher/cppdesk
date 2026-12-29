@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // parity_tokio_ipc.hpp — translation of libs/parity-tokio-ipc (lib.rs +
 // unix.rs) at rustdesk d1013487: a vendored fork of parity-tokio-ipc 0.7.2.
 //

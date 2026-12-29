@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // fs.hpp — translation of modern libs/base/src/fs.rs (security core).
 //
 // Ported: job-id counter, untrusted-name validation, symlink-component guard

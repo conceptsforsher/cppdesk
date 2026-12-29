@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // lib.hpp — translation of modern libs/hbb_common/src/lib.rs (8cf2266).
 //
 // Async mapping: `tokio::time::sleep` becomes a blocking std::thread sleep;

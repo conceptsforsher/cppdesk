@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // json.cpp — see json.hpp.
 #include <hbb_common/json.hpp>
 

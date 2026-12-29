@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // crypto.hpp — translation of the sodiumoxide surface used at this commit.
 //
 // Upstream uses sodiumoxide (libsodium bindings) in three places:

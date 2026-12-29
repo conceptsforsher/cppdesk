@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // bytes_codec.hpp — translation of modern libs/hbb_common/src/bytes_codec.rs.
 //
 // Same length-delimited framing as the 2021 port, plus the modern hard limits:

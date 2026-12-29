@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // dsl.cpp — port of libs/enigo/src/dsl.rs (1:1 with tests and parsing rules).
 #include <enigo/enigo.hpp>
 

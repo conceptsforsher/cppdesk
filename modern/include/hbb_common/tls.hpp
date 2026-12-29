@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // tls.hpp — translation of modern libs/hbb_common/src/tls.rs.
 // Per-domain TLS policy cache used by the WebSocket/HTTP clients.
 #pragma once

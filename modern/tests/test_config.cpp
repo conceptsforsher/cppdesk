@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // test_config.cpp — M03 config subset: paths, options, ID/key pair, peers.
 #include <hbb_common/config.hpp>
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // tcp.hpp — translation of libs/hbb_common/src/tcp.rs (transport layer).
 //
 // Provides a framed TCP stream with secretbox v0 & Kx v1 split-key encryption.

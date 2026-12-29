@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // custom_server.hpp — translation of modern src/custom_server.rs.
 #pragma once
 

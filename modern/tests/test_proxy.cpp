@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // test_proxy.cpp — M05e proxy scheme parsing (upstream host/port cases).
 #include <hbb_common/proxy.hpp>
 

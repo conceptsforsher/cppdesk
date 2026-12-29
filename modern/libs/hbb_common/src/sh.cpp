@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 #include <hbb_common/sh.hpp>
 
 #include <sys/types.h>

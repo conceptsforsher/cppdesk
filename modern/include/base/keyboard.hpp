@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // keyboard.hpp — translation of modern libs/base/src/keyboard.rs.
 // Display / FromStr / iter() for the proto KeyboardMode enum.
 #pragma once

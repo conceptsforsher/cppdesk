@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // pulsectl.hpp — C++20 port of libs/pulsectl/src/{lib,errors,controllers/*}.rs.
 #pragma once
 

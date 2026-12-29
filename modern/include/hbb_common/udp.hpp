@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // udp.hpp — translation of modern libs/hbb_common/src/udp.rs (direct mode).
 //
 // Ported: nonblocking-safe bind with SO_REUSEADDR/SO_REUSEPORT, receive buffer,

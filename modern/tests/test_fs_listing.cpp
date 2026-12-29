@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // test_fs_listing.cpp — M06b read_dir/recursive enumeration/download validation.
 #include <base/fs.hpp>
 

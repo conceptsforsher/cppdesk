@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // rx_probe.hpp — translation of modern libs/hbb_common/src/rx_probe.rs.
 // Counts bytes received before framing so liveness stays observable while a
 // large message (a clipboard image) is in flight.

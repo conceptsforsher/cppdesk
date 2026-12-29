@@ -4,10 +4,12 @@
 #include <rustdesk/hbbs_sync.hpp>
 
 #include <hbb_common/config.hpp>
+#include <hbb_common/config_ext.hpp>
 #include <hbb_common/json.hpp>
 #include <hbb_common/lib.hpp>
 #include <rustdesk/hbbs_http.hpp>
 
+#include <openssl/evp.h>
 #include <openssl/sha.h>
 
 #include <algorithm>
@@ -25,27 +27,46 @@ std::string replace_tail(const std::string& url, const std::string& from, const 
     return out;
 }
 
+std::string b64_encode(const uint8_t* data, size_t len) {
+    if (!data || len == 0) return {};
+    std::string out(((len + 2) / 3) * 4, '\0');
+    const int n = EVP_EncodeBlock(reinterpret_cast<unsigned char*>(out.data()), data,
+                                  static_cast<int>(len));
+    if (n > 0) out.resize(static_cast<size_t>(n));
+    else out.clear();
+    return out;
+}
+
+const hbb_common::json::Value* find_member(const hbb_common::json::Object& obj,
+                                           const std::string& key) {
+    for (const auto& m : obj) {
+        if (m.key == key) return &m.value;
+    }
+    return nullptr;
+}
+
 }  // namespace
 
 std::string SysinfoPayload::to_json() const {
-    hbb_common::json::Object obj;
-    obj["id"] = hbb_common::json::Value(id);
-    obj["uuid"] = hbb_common::json::Value(uuid_b64);
-    obj["version"] = hbb_common::json::Value(version);
-    obj["hostname"] = hbb_common::json::Value(hostname);
-    obj["username"] = hbb_common::json::Value(username);
-    obj["os"] = hbb_common::json::Value(os);
-    obj["cpu"] = hbb_common::json::Value(cpu);
-    obj["memory"] = hbb_common::json::Value(memory);
+    using namespace hbb_common::json;
+    Object obj;
+    obj.push_back(Member{"id", Value(id)});
+    obj.push_back(Member{"uuid", Value(uuid_b64)});
+    obj.push_back(Member{"version", Value(version)});
+    obj.push_back(Member{"hostname", Value(hostname)});
+    obj.push_back(Member{"username", Value(username)});
+    obj.push_back(Member{"os", Value(os)});
+    obj.push_back(Member{"cpu", Value(cpu)});
+    obj.push_back(Member{"memory", Value(memory)});
     for (const auto& [k, v] : presets) {
-        if (!v.empty()) obj[k] = hbb_common::json::Value(v);
+        if (!v.empty()) obj.push_back(Member{k, Value(v)});
     }
-    return hbb_common::json::dump(hbb_common::json::Value(std::move(obj)));
+    return dump(Value(std::move(obj)));
 }
 
 std::chrono::seconds idle_heartbeat_interval() {
     const std::string raw =
-        hbb_common::Config::get_option("api-idle-heartbeat-interval-seconds");
+        hbb_common::Config2::get_option("api-idle-heartbeat-interval-seconds");
     uint64_t secs = kMinIdleHeartbeatSecs;
     try {
         if (!raw.empty()) secs = std::stoull(raw);
@@ -73,44 +94,55 @@ std::string compute_sysinfo_digest(const std::string& url, const std::string& sy
     SHA256_Update(&ctx, sysinfo_json.data(), sysinfo_json.size());
     uint8_t digest[SHA256_DIGEST_LENGTH]{};
     SHA256_Final(digest, &ctx);
-    return hbb_common::base64_encode(digest, sizeof(digest));
+    return b64_encode(digest, sizeof(digest));
 }
 
 std::optional<HeartbeatResponse> parse_heartbeat_response(const std::string& raw_json) {
     if (raw_json.empty()) return std::nullopt;
     try {
         const auto v = hbb_common::json::parse(raw_json);
-        if (!v.is_object()) return std::nullopt;
-        const auto& obj = v.as_object();
+        const auto* obj = v.as_object();
+        if (!obj) return std::nullopt;
         HeartbeatResponse out;
 
-        if (obj.find("sysinfo") != obj.end()) {
+        if (find_member(*obj, "sysinfo") != nullptr) {
             out.force_sysinfo_upload = true;
         }
-        if (auto it = obj.find("disconnect"); it != obj.end() && it->second.is_array()) {
-            for (const auto& elem : it->second.as_array()) {
-                if (elem.is_number()) {
-                    out.disconnect_conn_ids.push_back(static_cast<int32_t>(elem.as_i64()));
+        if (const auto* disc = find_member(*obj, "disconnect")) {
+            if (const auto* arr = disc->as_array()) {
+                for (const auto& elem : *arr) {
+                    if (const auto n = elem.as_i64()) {
+                        out.disconnect_conn_ids.push_back(static_cast<int32_t>(*n));
+                    }
                 }
             }
         }
-        if (auto it = obj.find("strategy"); it != obj.end() && it->second.is_object()) {
-            StrategyOptions st;
-            const auto& so = it->second.as_object();
-            if (auto co = so.find("config_options"); co != so.end() && co->second.is_object()) {
-                for (const auto& [k, val] : co->second.as_object()) {
-                    if (val.is_string()) st.config_options[k] = val.as_string();
+        if (const auto* strat = find_member(*obj, "strategy")) {
+            if (const auto* so = strat->as_object()) {
+                StrategyOptions st;
+                if (const auto* co = find_member(*so, "config_options")) {
+                    if (const auto* coo = co->as_object()) {
+                        for (const auto& m : *coo) {
+                            if (const auto* s = m.value.as_string()) {
+                                st.config_options[m.key] = *s;
+                            }
+                        }
+                    }
                 }
-            }
-            if (auto ex = so.find("extra"); ex != so.end() && ex->second.is_object()) {
-                for (const auto& [k, val] : ex->second.as_object()) {
-                    if (val.is_string()) st.extra[k] = val.as_string();
+                if (const auto* ex = find_member(*so, "extra")) {
+                    if (const auto* exo = ex->as_object()) {
+                        for (const auto& m : *exo) {
+                            if (const auto* s = m.value.as_string()) {
+                                st.extra[m.key] = *s;
+                            }
+                        }
+                    }
                 }
+                out.strategy = std::move(st);
             }
-            out.strategy = std::move(st);
         }
-        if (auto it = obj.find("modified_at"); it != obj.end() && it->second.is_number()) {
-            out.modified_at = it->second.as_i64();
+        if (const auto* ma = find_member(*obj, "modified_at")) {
+            if (const auto n = ma->as_i64()) out.modified_at = *n;
         }
         return out;
     } catch (...) {
@@ -128,7 +160,7 @@ size_t apply_strategy_options(const StrategyOptions& strategy, bool allow_auth_o
     size_t applied = 0;
     for (const auto& [k, v] : strategy.config_options) {
         if (!allow_auth_override && kProtectedAuthKeys.count(k) > 0) continue;
-        hbb_common::Config::set_option(k, v);
+        hbb_common::Config2::set_option(k, v);
         ++applied;
     }
     return applied;
@@ -169,29 +201,35 @@ SyncTickResult HbbsSyncEngine::tick(const SysinfoPayload& sysinfo,
          digest != last_sysinfo_hash_) &&
         retry_ready;
 
-    hbbs_http::HttpOptions http_opts;
-    http_opts.timeout_ms = 5000;
+    hbbs_http::HttpClientOptions http_opts;
+    http_opts.timeout_secs = 5;
     const std::map<std::string, std::string> headers = {
         {"Content-Type", "application/json"},
     };
 
     if (need_upload) {
         const std::string sysinfo_url = replace_tail(url_, "heartbeat", "sysinfo");
-        const auto hresp = hbbs_http::request("POST", sysinfo_url, sysinfo_json, headers, http_opts);
-        if (hresp.is_success() && hresp.body == "SYSINFO_UPDATED") {
-            info_uploaded_ = true;
-            is_pro_ = true;
-            uploaded_url_ = url_;
-            uploaded_id_ = sysinfo.id;
-            uploaded_username_ = sysinfo.username;
-            last_sysinfo_hash_ = digest;
-            last_upload_attempt_.reset();
-            res.sysinfo_uploaded = true;
-        } else if (hresp.is_success() && hresp.body == "ID_NOT_FOUND") {
-            last_upload_attempt_.reset();
-        } else {
+        try {
+            const auto hresp =
+                hbbs_http::request("POST", sysinfo_url, sysinfo_json, headers, http_opts);
+            if (hresp.is_success() && hresp.body == "SYSINFO_UPDATED") {
+                info_uploaded_ = true;
+                is_pro_ = true;
+                uploaded_url_ = url_;
+                uploaded_id_ = sysinfo.id;
+                uploaded_username_ = sysinfo.username;
+                last_sysinfo_hash_ = digest;
+                last_upload_attempt_.reset();
+                res.sysinfo_uploaded = true;
+            } else if (hresp.is_success() && hresp.body == "ID_NOT_FOUND") {
+                last_upload_attempt_.reset();
+            } else {
+                last_upload_attempt_ = now;
+                res.error = "HTTP " + std::to_string(hresp.status);
+            }
+        } catch (const std::exception& e) {
             last_upload_attempt_ = now;
-            if (!hresp.error.empty()) res.error = hresp.error;
+            res.error = e.what();
         }
     }
 
@@ -203,24 +241,31 @@ SyncTickResult HbbsSyncEngine::tick(const SysinfoPayload& sysinfo,
 
     last_heartbeat_ = std::make_pair(url_, now);
 
-    hbb_common::json::Object hb;
-    hb["id"] = hbb_common::json::Value(sysinfo.id);
-    hb["uuid"] = hbb_common::json::Value(sysinfo.uuid_b64);
-    hb["ver"] = hbb_common::json::Value(
-        static_cast<int64_t>(hbb_common::get_version_number(sysinfo.version)));
-    hb["modified_at"] = hbb_common::json::Value(modified_at_);
+    using namespace hbb_common::json;
+    Object hb;
+    hb.push_back(Member{"id", Value(sysinfo.id)});
+    hb.push_back(Member{"uuid", Value(sysinfo.uuid_b64)});
+    hb.push_back(Member{"ver", Value(static_cast<int64_t>(
+                                   hbb_common::get_version_number(sysinfo.version)))});
+    hb.push_back(Member{"modified_at", Value(modified_at_)});
     if (!active_conn_ids.empty()) {
-        hbb_common::json::Array conns;
+        Array conns;
         for (int32_t c : active_conn_ids) conns.emplace_back(static_cast<int64_t>(c));
-        hb["conns"] = hbb_common::json::Value(std::move(conns));
+        hb.push_back(Member{"conns", Value(std::move(conns))});
     }
 
-    const auto hresp = hbbs_http::request(
-        "POST", url_, hbb_common::json::dump(hbb_common::json::Value(std::move(hb))), headers,
-        http_opts);
+    hbbs_http::HttpResponse hresp;
+    try {
+        hresp = hbbs_http::request("POST", url_, dump(Value(std::move(hb))), headers, http_opts);
+    } catch (const std::exception& e) {
+        res.heartbeat_sent = true;
+        res.error = e.what();
+        res.is_pro = is_pro_;
+        return res;
+    }
     res.heartbeat_sent = true;
     if (!hresp.is_success()) {
-        res.error = hresp.error.empty() ? ("HTTP " + std::to_string(hresp.status)) : hresp.error;
+        res.error = "HTTP " + std::to_string(hresp.status);
         res.is_pro = is_pro_;
         return res;
     }

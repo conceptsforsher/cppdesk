@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // test_custom_server.cpp — M07c custom server parsing (upstream cases).
 #include <rustdesk/custom_server.hpp>
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // convert.cpp — port of libs/scrap/src/common/convert.rs.
 // Uses libyuv when available (SCRAP_HAVE_LIBYUV), otherwise an exact
 // BT.601 implementation in C++.

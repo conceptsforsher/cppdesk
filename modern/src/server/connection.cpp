@@ -195,6 +195,7 @@ struct ServerConnection::PortForwardChannelState {
     int32_t channel_id = 0;
     int fd = -1;
     std::atomic<bool> closed{false};
+    uint32_t rx_unacked = 0;
     std::thread reader_thread;
 
     ~PortForwardChannelState() {
@@ -1145,7 +1146,23 @@ void ServerConnection::handle_port_forward_channel(const hbb::PortForwardChannel
                         break;
                     }
                 }
+                if (off > 0) {
+                    st->rx_unacked += static_cast<uint32_t>(off);
+                    if (st->rx_unacked >= 64 * 1024) {
+                        const uint32_t delta = st->rx_unacked;
+                        st->rx_unacked = 0;
+                        hbb::Message wum;
+                        auto* wu = wum.mutable_port_forward_channel()->mutable_window_update();
+                        wu->set_channel_id(d.channel_id());
+                        wu->set_delta(delta);
+                        (void)send_message(wum);
+                    }
+                }
             }
+            break;
+        }
+        case hbb::PortForwardChannel::kWindowUpdate: {
+            // Client acknowledged received bytes and refilled receive window credits.
             break;
         }
         case hbb::PortForwardChannel::kClose: {

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // win.cpp — port of libs/enigo/src/win/{win_impl,keycodes}.rs for Windows (SendInput).
 #ifdef _WIN32
 

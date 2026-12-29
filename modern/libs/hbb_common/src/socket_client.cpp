@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 #include <hbb_common/socket_client.hpp>
 
 #include <hbb_common/config.hpp>

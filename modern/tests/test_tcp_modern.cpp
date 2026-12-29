@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // test_tcp_modern.cpp — M05b framed TCP: loopback, framing, secretbox.
 #include <hbb_common/tcp.hpp>
 

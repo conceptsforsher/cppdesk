@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // crypto.cpp — see crypto.hpp. libsodium called directly.
 #include <hbb_common/crypto.hpp>
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // macos.cpp — port of libs/enigo/src/macos/{macos_impl,keycodes}.rs for macOS.
 #ifdef __APPLE__
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // test_transfer_job.cpp — M06c TransferJob core (write/read/modify/remove).
 #include <base/fs.hpp>
 

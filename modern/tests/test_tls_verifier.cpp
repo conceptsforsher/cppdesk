@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // test_tls_verifier.cpp — M04 TLS client configuration (OpenSSL mapping).
 #include <hbb_common/tls_verifier.hpp>
 

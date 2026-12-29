@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // config_keys.hpp — GENERATED (hbb_common config keys only).
 #pragma once
 

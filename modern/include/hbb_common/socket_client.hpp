@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // socket_client.hpp — translation of modern libs/hbb_common/src/socket_client.rs
 // (pure host/port helpers). The connect_* helpers depend on websocket/proxy
 // and arrive with those transports.

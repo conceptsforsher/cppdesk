@@ -248,11 +248,11 @@ void test_hbbs_sync_live_http() {
     });
 
     // Verify clamping of idle heartbeat interval.
-    hbb_common::Config::set_option("api-idle-heartbeat-interval-seconds", "3");
+    hbb_common::Config2::set_option("api-idle-heartbeat-interval-seconds", "3");
     REQUIRE(idle_heartbeat_interval().count() == 15);
-    hbb_common::Config::set_option("api-idle-heartbeat-interval-seconds", "9999");
+    hbb_common::Config2::set_option("api-idle-heartbeat-interval-seconds", "9999");
     REQUIRE(idle_heartbeat_interval().count() == 300);
-    hbb_common::Config::set_option("api-idle-heartbeat-interval-seconds", "30");
+    hbb_common::Config2::set_option("api-idle-heartbeat-interval-seconds", "30");
     REQUIRE(idle_heartbeat_interval().count() == 30);
 
     HbbsSyncEngine engine("http://127.0.0.1:" + std::to_string(port) + "/api/heartbeat");
@@ -266,7 +266,7 @@ void test_hbbs_sync_live_http() {
     sys.memory = "16GB";
 
     const auto t0 = std::chrono::steady_clock::now();
-    hbb_common::Config::set_option("password", "original-secret");
+    hbb_common::Config2::set_option("password", "original-secret");
 
     // Tick 1: uploads sysinfo + sends heartbeat + applies safe strategy + rejects password override!
     const auto r1 = engine.tick(sys, {42}, t0);
@@ -274,8 +274,8 @@ void test_hbbs_sync_live_http() {
     REQUIRE(r1.heartbeat_sent);
     REQUIRE(r1.is_pro);
     REQUIRE(r1.strategy_options_applied == 1);
-    REQUIRE(hbb_common::Config::get_option("custom-fps") == "45");
-    REQUIRE(hbb_common::Config::get_option("password") == "original-secret");
+    REQUIRE(hbb_common::Config2::get_option("custom-fps") == "45");
+    REQUIRE(hbb_common::Config2::get_option("password") == "original-secret");
     REQUIRE(r1.disconnect_conn_ids.size() == 2 && r1.disconnect_conn_ids[0] == 42 &&
             r1.disconnect_conn_ids[1] == 99);
     REQUIRE(engine.strategy_timestamp() == 1700001234);

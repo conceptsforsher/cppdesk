@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // log_throttle.hpp — translation of modern libs/hbb_common/src/log_throttle.rs.
 //
 // Collapses a log site whose rate is controlled by a peer (or a retry loop) to

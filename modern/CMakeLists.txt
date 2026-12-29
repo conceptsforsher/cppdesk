@@ -189,7 +189,9 @@ add_library(rustdesk_core_modern STATIC
     src/keyboard.cpp
     src/keyboard_shortcuts.cpp
     src/port_forward.cpp
+    src/port_forward_mux.cpp
     src/privacy_mode.cpp
+    src/privacy_mode_linux.cpp
     src/ipc.cpp
     src/ipc_auth.cpp
     src/mcp_stdio.cpp
@@ -197,6 +199,9 @@ add_library(rustdesk_core_modern STATIC
     src/virtual_display_manager.cpp
     src/server/video_qos.cpp
     src/server/static_refresh.cpp
+    src/server/drm_ipc.cpp
+    src/server/uinput_and_rdp_input.cpp
+    src/server/portable_and_terminal_helper.cpp
     src/server/terminal_service.cpp
     src/server/login_failure_check.cpp
     src/server/services.cpp
@@ -234,8 +239,13 @@ target_link_libraries(rustdesk_core_modern
            virtual_display_modern portable_modern remote_printer_modern
     PRIVATE CURL::libcurl PkgConfig::CAIRO ${SODIUM_LIBRARY} ${XXHASH_LIBRARY})
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    pkg_check_modules(DRM QUIET IMPORTED_TARGET libdrm)
     target_link_libraries(rustdesk_core_modern
         PRIVATE X11::X11 ${XRANDR_LIBRARY} ${XFIXES_LIBRARY} ${PAM_LIBRARY} ${UTIL_LIBRARY} PkgConfig::DBUS)
+    if(DRM_FOUND)
+        target_compile_definitions(rustdesk_core_modern PRIVATE CPPDESK_HAS_LIBDRM=1)
+        target_link_libraries(rustdesk_core_modern PRIVATE PkgConfig::DRM)
+    endif()
 endif()
 
 # --- Native GTK3 + Cairo Desktop UI (rustdesk_ui_gtk_modern) ----------------
@@ -321,3 +331,4 @@ endif()
 cppdesk_modern_test(test_wave7_parity tests/test_wave7_parity.cpp rustdesk_core_modern ${SODIUM_LIBRARY})
 cppdesk_modern_test(test_wave9_full_stack_e2e tests/test_wave9_full_stack_e2e.cpp rustdesk_core_modern ${SODIUM_LIBRARY})
 cppdesk_modern_test(test_wave10_deep_parity tests/test_wave10_deep_parity.cpp rustdesk_core_modern)
+cppdesk_modern_test(test_wave11_subsystems tests/test_wave11_subsystems.cpp rustdesk_core_modern ${SODIUM_LIBRARY})

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // systray.cpp — shared logic for Application and EventQueue (libs/systray-rs/src/lib.rs).
 #include <systray/systray.hpp>
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // scrap.hpp — port of libs/scrap/src/common/{mod,codec,convert,x11,dxgi,quartz}.rs
 // (step 17, part 14 of d1013487).
 #pragma once

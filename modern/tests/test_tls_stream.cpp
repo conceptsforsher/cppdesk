@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // test_tls_stream.cpp — M05c TLS URL cache + Stream over TCP.
 #include <hbb_common/stream.hpp>
 #include <hbb_common/tcp.hpp>

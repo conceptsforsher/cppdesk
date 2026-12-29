@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // systray.hpp — C++20 port of libs/systray-rs/src/lib.rs and api/{linux,win32,cocoa}.
 #pragma once
 

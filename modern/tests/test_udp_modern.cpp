@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // test_udp_modern.cpp — M05a UDP direct socket.
 #include <hbb_common/udp.hpp>
 

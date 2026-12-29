@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // codec.cpp — port of libs/scrap/src/common/codec.rs (libvpx VP8/VP9).
 #include <scrap/scrap.hpp>
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // config.hpp — translation of modern libs/hbb_common/src/config.rs (subset).
 //
 // Ported in M03: Config/Config2/PeerConfig shapes used by the transport and

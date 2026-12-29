@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // common.hpp — translation of modern src/common.rs (capability gates).
 #pragma once
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // sh.hpp — translation of modern libs/hbb_common/src/sh.rs (Linux).
 //
 // Command paths are resolved ahead of time to avoid audit-log noise on some

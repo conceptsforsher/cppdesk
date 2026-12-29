@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // toml.cpp — see toml.hpp.
 #include <hbb_common/toml.hpp>
 

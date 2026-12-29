@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // password_security.cpp — see password_security.hpp.
 #include <hbb_common/password_security.hpp>
 

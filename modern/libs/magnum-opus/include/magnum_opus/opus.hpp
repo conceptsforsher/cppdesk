@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // opus.hpp — C++20 port of libs/magnum-opus/src/lib.rs (high-level wrapper over libopus).
 #pragma once
 

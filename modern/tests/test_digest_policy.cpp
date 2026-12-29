@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // test_digest_policy.cpp — M06d overwrite/digest decision.
 #include <base/fs.hpp>
 

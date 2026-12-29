@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // password_security.hpp — translation of modern libs/hbb_common/src/password_security.rs.
 //
 // Temporary/permanent password policy, approve mode and the "00"-prefixed

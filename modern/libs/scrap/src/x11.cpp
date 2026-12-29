@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // x11.cpp — port of libs/scrap/src/{x11,common/x11}.rs (XCB + RandR + MIT-SHM).
 #include <scrap/scrap.hpp>
 

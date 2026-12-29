@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 #include <hbb_common/udp.hpp>
 
 #include <arpa/inet.h>

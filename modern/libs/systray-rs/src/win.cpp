@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // win.cpp — Win32 implementation of the system tray (libs/systray-rs/src/api/win32/mod.rs).
 #include <systray/systray.hpp>
 

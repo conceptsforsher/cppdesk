@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // fingerprint.hpp — translation of modern libs/hbb_common/src/fingerprint.rs.
 //
 // SHA-512 over selected machine attributes, with the last 32 bytes additionally

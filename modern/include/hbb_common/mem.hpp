@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // mem.hpp — translation of modern libs/hbb_common/src/mem.rs.
 // An owned byte buffer with caller-specified alignment (video/codec paths use
 // it to satisfy SIMD loads).

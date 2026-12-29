@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // quartz.cpp — port of libs/scrap/src/quartz/*.rs for macOS (CoreGraphics).
 #ifdef __APPLE__
 

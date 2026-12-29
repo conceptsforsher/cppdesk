@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // unix.cpp — translation of libs/parity-tokio-ipc/src/unix.rs (+ lib.rs
 // dummy_endpoint). See parity_tokio_ipc.hpp.
 #include <parity_tokio_ipc/parity_tokio_ipc.hpp>

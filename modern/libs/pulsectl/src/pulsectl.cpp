@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // pulsectl.cpp — implementation of libs/pulsectl on top of libpulse (Linux).
 #include <pulsectl/pulsectl.hpp>
 

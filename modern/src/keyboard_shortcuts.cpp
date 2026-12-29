@@ -3,7 +3,7 @@
 // (rustdesk@8cf2266, v1.5.5).
 #include <rustdesk/keyboard_shortcuts.hpp>
 
-#include <hbb_common/config.hpp>
+#include <hbb_common/config_ext.hpp>
 #include <hbb_common/json.hpp>
 
 #include <algorithm>
@@ -37,6 +37,14 @@ std::optional<Modifier> str_to_modifier(const std::string& s) {
 std::string normalize_key_str(std::string s) {
     for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     return s;
+}
+
+const hbb_common::json::Value* find_member(const hbb_common::json::Object& obj,
+                                           const std::string& key) {
+    for (const auto& m : obj) {
+        if (m.key == key) return &m.value;
+    }
+    return nullptr;
 }
 
 }  // namespace
@@ -173,7 +181,6 @@ std::optional<std::string> find_conflict(const Bindings& b, const std::string& f
 }
 
 std::optional<std::string> keysym_to_key_name(uint32_t keysym) {
-    // ASCII letters A-Z / a-z.
     if (keysym >= 'A' && keysym <= 'Z') {
         return std::string(1, static_cast<char>(keysym - 'A' + 'a'));
     }
@@ -183,7 +190,6 @@ std::optional<std::string> keysym_to_key_name(uint32_t keysym) {
     if (keysym >= '0' && keysym <= '9') {
         return std::string("digit") + static_cast<char>(keysym);
     }
-    // Standard X11 / GDK keysyms.
     switch (keysym) {
         case 0xFFFF: return "delete";
         case 0xFF08: return "backspace";
@@ -217,57 +223,61 @@ std::optional<std::string> keysym_to_key_name(uint32_t keysym) {
 }
 
 std::string to_json(const Bindings& b) {
-    hbb_common::json::Object root;
-    root["enabled"] = hbb_common::json::Value(b.enabled);
-    root["pass_through"] = hbb_common::json::Value(b.pass_through);
-    hbb_common::json::Array arr;
+    using namespace hbb_common::json;
+    Object root;
+    root.push_back(Member{"enabled", Value(b.enabled)});
+    root.push_back(Member{"pass_through", Value(b.pass_through)});
+    Array arr;
     for (const auto& item : b.bindings) {
-        hbb_common::json::Object obj;
-        obj["action"] = hbb_common::json::Value(item.action);
-        hbb_common::json::Array mods;
+        Object obj;
+        obj.push_back(Member{"action", Value(item.action)});
+        Array mods;
         for (auto m : item.mods) mods.emplace_back(modifier_to_str(m));
-        obj["mods"] = hbb_common::json::Value(std::move(mods));
-        obj["key"] = hbb_common::json::Value(item.key);
+        obj.push_back(Member{"mods", Value(std::move(mods))});
+        obj.push_back(Member{"key", Value(item.key)});
         arr.emplace_back(std::move(obj));
     }
-    root["bindings"] = hbb_common::json::Value(std::move(arr));
-    return hbb_common::json::dump(hbb_common::json::Value(std::move(root)));
+    root.push_back(Member{"bindings", Value(std::move(arr))});
+    return dump(Value(std::move(root)));
 }
 
 std::optional<Bindings> from_json(const std::string& raw_json) {
     if (raw_json.empty()) return std::nullopt;
     try {
         const auto parsed = hbb_common::json::parse(raw_json);
-        if (!parsed.is_object()) return std::nullopt;
-        const auto& obj = parsed.as_object();
+        const auto* obj = parsed.as_object();
+        if (!obj) return std::nullopt;
         Bindings out;
-        if (auto it = obj.find("enabled"); it != obj.end() && it->second.is_bool()) {
-            out.enabled = it->second.as_bool();
+        if (const auto* v = find_member(*obj, "enabled")) {
+            if (const auto* b = v->as_bool()) out.enabled = *b;
         }
-        if (auto it = obj.find("pass_through"); it != obj.end() && it->second.is_bool()) {
-            out.pass_through = it->second.as_bool();
+        if (const auto* v = find_member(*obj, "pass_through")) {
+            if (const auto* b = v->as_bool()) out.pass_through = *b;
         }
-        if (auto it = obj.find("bindings"); it != obj.end() && it->second.is_array()) {
-            for (const auto& elem : it->second.as_array()) {
-                if (!elem.is_object()) continue;
-                const auto& bo = elem.as_object();
-                Binding b;
-                if (auto a = bo.find("action"); a != bo.end() && a->second.is_string()) {
-                    b.action = a->second.as_string();
-                }
-                if (auto k = bo.find("key"); k != bo.end() && k->second.is_string()) {
-                    b.key = k->second.as_string();
-                }
-                if (auto m = bo.find("mods"); m != bo.end() && m->second.is_array()) {
-                    for (const auto& mv : m->second.as_array()) {
-                        if (!mv.is_string()) continue;
-                        if (auto parsed_m = str_to_modifier(mv.as_string())) {
-                            b.mods.push_back(*parsed_m);
+        if (const auto* v = find_member(*obj, "bindings")) {
+            if (const auto* arr = v->as_array()) {
+                for (const auto& elem : *arr) {
+                    const auto* bo = elem.as_object();
+                    if (!bo) continue;
+                    Binding b;
+                    if (const auto* a = find_member(*bo, "action")) {
+                        if (const auto* s = a->as_string()) b.action = *s;
+                    }
+                    if (const auto* k = find_member(*bo, "key")) {
+                        if (const auto* s = k->as_string()) b.key = *s;
+                    }
+                    if (const auto* m = find_member(*bo, "mods")) {
+                        if (const auto* marr = m->as_array()) {
+                            for (const auto& mv : *marr) {
+                                if (const auto* s = mv.as_string()) {
+                                    if (auto pm = str_to_modifier(*s)) b.mods.push_back(*pm);
+                                }
+                            }
                         }
                     }
-                }
-                if (!b.action.empty() && !b.key.empty() && !b.mods.empty()) {
-                    out.bindings.push_back(std::move(b));
+                    if (!b.action.empty() && !b.key.empty() && !b.mods.empty()) {
+                        out.bindings.push_back(std::move(b));
+                    }
                 }
             }
         }

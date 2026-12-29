@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // json.hpp — minimal serde_json stand-in for the JSON that src/ipc.rs exchanges.
 //
 // Upstream ipc.rs encodes its `Data` enum with serde_json (`to_vec` /

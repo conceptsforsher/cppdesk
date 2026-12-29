@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // tcp.cpp — implementation of tcp.hpp.
 #include <hbb_common/tcp.hpp>
 

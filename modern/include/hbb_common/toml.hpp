@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // toml.hpp — minimal TOML subset for the config-file shapes in config.rs.
 //
 // confy persists Config/Config2/PeerConfig as TOML documents using only:

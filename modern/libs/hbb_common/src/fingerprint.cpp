@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // fingerprint.cpp — see fingerprint.hpp.
 #include <hbb_common/fingerprint.hpp>
 

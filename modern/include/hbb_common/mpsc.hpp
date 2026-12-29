@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // mpsc.hpp — tokio::sync::mpsc::unbounded_channel stand-in, plus the wakeup
 // descriptor a poll() loop needs to wait on a channel next to sockets.
 //

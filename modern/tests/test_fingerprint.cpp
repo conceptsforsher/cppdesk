@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // test_fingerprint.cpp — M04 fingerprint: AES helpers, info fields, caching.
 #include <hbb_common/fingerprint.hpp>
 

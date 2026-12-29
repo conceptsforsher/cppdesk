@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // test_hbb_common.cpp — upstream-derived tests for the first modern slice:
 // lib.rs helpers, bytes_codec, compress, mem, sh, log_throttle, rx_probe.
 #include <hbb_common/bytes_codec.hpp>

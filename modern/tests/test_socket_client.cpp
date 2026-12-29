@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // test_socket_client.cpp — M05d host/port helpers (upstream tests).
 #include <hbb_common/socket_client.hpp>
 

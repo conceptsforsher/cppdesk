@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // config.cpp — implementation of the M03 config subset (see config.hpp).
 #include <hbb_common/config.hpp>
 

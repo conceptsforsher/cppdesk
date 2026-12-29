@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // compress.hpp — translation of modern libs/hbb_common/src/compress.rs.
 //
 // zstd block API (level 3 = config::COMPRESS_LEVEL). Modern upstream bounds

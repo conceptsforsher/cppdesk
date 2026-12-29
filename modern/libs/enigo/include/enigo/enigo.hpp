@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // enigo.hpp — port of libs/enigo/src/{lib,dsl,linux,win,macos}.rs
 // (step 18, part 15 of d1013487).
 #pragma once

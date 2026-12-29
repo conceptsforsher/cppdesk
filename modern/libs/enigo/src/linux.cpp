@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // linux.cpp — port of libs/enigo/src/linux.rs on top of libxdo.
 #include <enigo/enigo.hpp>
 

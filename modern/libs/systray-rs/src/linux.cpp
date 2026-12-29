@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // linux.cpp — GTK3 implementation of the system tray (libs/systray-rs/src/api/linux/mod.rs).
 #include <systray/systray.hpp>
 

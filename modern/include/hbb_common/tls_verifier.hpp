@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // tls_verifier.hpp — translation of modern libs/hbb_common/src/verifier.rs.
 //
 // rustls `ClientConfig` -> OpenSSL `SSL_CTX`. The safe configuration verifies

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // test_base.cpp — tests for libs/base: generated option keys and KeyboardMode.
 #include <base/config/keys.hpp>
 #include <base/keyboard.hpp>
