@@ -28,6 +28,8 @@ struct ServerStartOptions {
     std::string ws_bind_addr;                   // empty = disable direct WS listener
     std::optional<rendezvous::MediatorConfig> rendezvous_cfg;
     FrameSourceFn custom_frame_source;  // optional synthetic frame source for headless/CI tests
+    CameraFrameSourceFn custom_camera_source;  // optional synthetic camera source for CI
+    RecordingPolicy recording_policy;
     bool input_dry_run = false;         // true = do not move host cursor/keyboard
     bool auto_start_video_pump = false; // true = run background video capture pump thread
 };
@@ -60,6 +62,7 @@ public:
 
     // Connection Manager inspection & control.
     std::vector<SessionSnapshot> active_connections() const;
+    bool send_message(int32_t conn_id, const hbb::Message& msg);
     bool send_chat(int32_t conn_id, const std::string& text);
     bool set_permission(int32_t conn_id, hbb::PermissionInfo::Permission perm, bool enabled);
     bool disconnect(int32_t conn_id, const std::string& reason = {});
@@ -75,6 +78,13 @@ public:
     LoginFailureChecker& login_checker();
     privacy_mode::PrivacyModeManager& privacy_manager();
     VirtualDisplayManager& virtual_display_manager();
+    CameraService& camera_service();
+    ServerRecordingService& recording_service();
+    SwitchSidesCoordinator& switch_sides();
+    VoiceCallManager& voice_call_manager();
+    ElevationManager& elevation_manager();
+    PluginRegistry& plugin_registry();
+    ClipboardFileBridge& clipboard_file_bridge();
     ServerContext& context();
 
 private:

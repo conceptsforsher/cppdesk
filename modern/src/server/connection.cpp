@@ -603,14 +603,58 @@ bool ServerConnection::run_login(const std::string& peer_ip) {
     }
     if (!send_message(resp)) return false;
 
-    // 6. Subscribe to Video & Audio services for desktop sessions.
+    // 6. Subscribe to Video & Audio services for desktop sessions (or CameraService for ViewCamera).
+    auto make_video_sink = [this]() {
+        return [this](int32_t /*cid*/, const hbb::Message& vmsg) {
+            if (ctx_->recorder && vmsg.has_video_frame()) {
+                const auto pol = ctx_->recorder->policy();
+                if (pol.auto_record_incoming && !pol.output_dir.empty()) {
+                    const auto& vf = vmsg.video_frame();
+                    const hbb::EncodedVideoFrames* list = nullptr;
+                    scrap::CodecFormat fmt = codec_;
+                    switch (vf.union_case()) {
+                        case hbb::VideoFrame::kVp9S: list = &vf.vp9s(); fmt = scrap::CodecFormat::VP9; break;
+                        case hbb::VideoFrame::kVp8S: list = &vf.vp8s(); fmt = scrap::CodecFormat::VP8; break;
+                        case hbb::VideoFrame::kAv1S: list = &vf.av1s(); fmt = scrap::CodecFormat::AV1; break;
+                        case hbb::VideoFrame::kH264S: list = &vf.h264s(); fmt = scrap::CodecFormat::H264; break;
+                        case hbb::VideoFrame::kH265S: list = &vf.h265s(); fmt = scrap::CodecFormat::H265; break;
+                        default: break;
+                    }
+                    if (list && list->frames_size() > 0) {
+                        if (!ctx_->recorder->is_recording(conn_id_)) {
+                            uint32_t rw = 640;
+                            uint32_t rh = 360;
+                            if (ctx_->display) {
+                                const auto ds = ctx_->display->enumerate_displays();
+                                for (const auto& d : ds) {
+                                    if (d.index == current_display_ && d.width > 0 && d.height > 0) {
+                                        rw = static_cast<uint32_t>(d.width);
+                                        rh = static_cast<uint32_t>(d.height);
+                                        break;
+                                    }
+                                }
+                            }
+                            (void)ctx_->recorder->start_recording(
+                                conn_id_, peer_id_, rw, rh, fmt,
+                                static_cast<size_t>(std::max<int32_t>(0, current_display_)));
+                        }
+                        for (int i = 0; i < list->frames_size(); ++i) {
+                            const auto& ef = list->frames(i);
+                            (void)ctx_->recorder->write_frame(
+                                conn_id_, reinterpret_cast<const uint8_t*>(ef.data().data()),
+                                ef.data().size(), ef.key());
+                        }
+                    }
+                }
+            }
+            (void)send_message(vmsg);
+        };
+    };
+
     if (kind_ == SessionKind::RemoteDesktop) {
         if (ctx_->video) {
             ctx_->video->add_subscriber(
-                conn_id_, current_display_, codec_, quality_, fps_,
-                [this](int32_t /*cid*/, const hbb::Message& vmsg) {
-                    (void)send_message(vmsg);
-                });
+                conn_id_, current_display_, codec_, quality_, fps_, make_video_sink());
             subscribed_video_ = true;
         }
         if (ctx_->audio && perms_.audio) {
@@ -622,6 +666,14 @@ bool ServerConnection::run_login(const std::string& peer_ip) {
                     (void)send_message(amsg);
                 });
             subscribed_audio_ = true;
+        }
+    } else if (kind_ == SessionKind::ViewCamera) {
+        if (ctx_->camera) {
+            ctx_->camera->add_subscriber(
+                conn_id_, 0, codec_, [this](int32_t /*cid*/, const hbb::Message& cmsg) {
+                    (void)send_message(cmsg);
+                });
+            subscribed_camera_ = true;
         }
     }
     return true;
@@ -783,11 +835,32 @@ void ServerConnection::handle_message(const hbb::Message& msg) {
         case hbb::Message::kVoiceCallRequest: {
             const auto& vcr = msg.voice_call_request();
             hbb::Message resp;
-            auto* vresp = resp.mutable_voice_call_response();
-            vresp->set_accepted(vcr.is_connect() && perms_.audio);
-            vresp->set_req_timestamp(vcr.req_timestamp());
-            vresp->set_ack_timestamp(hbb_common::get_time());
+            if (ctx_->voice_call) {
+                *resp.mutable_voice_call_response() =
+                    ctx_->voice_call->on_incoming_request(conn_id_, vcr, perms_.audio);
+            } else {
+                auto* vresp = resp.mutable_voice_call_response();
+                vresp->set_accepted(vcr.is_connect() && perms_.audio);
+                vresp->set_req_timestamp(vcr.req_timestamp());
+                vresp->set_ack_timestamp(hbb_common::get_time());
+            }
             (void)send_message(resp);
+            break;
+        }
+        case hbb::Message::kAudioFrame: {
+            if (ctx_->voice_call && perms_.audio) {
+                (void)ctx_->voice_call->on_remote_audio_frame(conn_id_, msg.audio_frame());
+            }
+            break;
+        }
+        case hbb::Message::kSwitchSidesResponse: {
+            if (ctx_->switch_sides) {
+                if (ctx_->switch_sides->verify_and_consume(msg.switch_sides_response()).has_value()) {
+                    hbb::Message ack;
+                    ack.mutable_misc()->mutable_switch_back();
+                    (void)send_message(ack);
+                }
+            }
             break;
         }
         default:
@@ -1102,7 +1175,21 @@ void ServerConnection::handle_cliprdr(const hbb::Cliprdr& cr) {
         std::lock_guard<std::mutex> lk(state_mu_);
         allowed = perms_.clipboard;
     }
-    if (!allowed || !ctx_->clipboard) return;
+    if (!allowed) return;
+
+    if (ctx_->clip_bridge) {
+        const bool bridge_sends = ctx_->clip_bridge->has_sender();
+        const auto replies = ctx_->clip_bridge->handle_incoming(conn_id_, cr);
+        if (!bridge_sends) {
+            for (const auto& r : replies) {
+                hbb::Message rm;
+                *rm.mutable_cliprdr() = r;
+                (void)send_message(rm);
+            }
+        }
+    }
+
+    if (!ctx_->clipboard) return;
 
     switch (cr.union_case()) {
         case hbb::Cliprdr::kReady:
@@ -1285,6 +1372,50 @@ void ServerConnection::handle_misc(const hbb::Misc& misc) {
             }
             break;
         }
+        case hbb::Misc::kElevationRequest: {
+            hbb::Message resp;
+            if (ctx_->elevation) {
+                const auto er = ctx_->elevation->handle_request(misc.elevation_request());
+                resp.mutable_misc()->set_elevation_response(er.granted ? "OK" : er.message);
+            } else {
+                resp.mutable_misc()->set_elevation_response("Elevation service unavailable");
+            }
+            (void)send_message(resp);
+            break;
+        }
+        case hbb::Misc::kPluginRequest: {
+            const auto& preq = misc.plugin_request();
+            if (ctx_->plugins) {
+                auto [ok_bytes, failure] = ctx_->plugins->dispatch(preq);
+                if (failure.has_value()) {
+                    hbb::Message resp;
+                    *resp.mutable_misc()->mutable_plugin_failure() = std::move(*failure);
+                    (void)send_message(resp);
+                } else if (ok_bytes.has_value()) {
+                    hbb::Message resp;
+                    auto* pr = resp.mutable_misc()->mutable_plugin_request();
+                    pr->set_id(preq.id());
+                    pr->set_content(ok_bytes->data(), ok_bytes->size());
+                    (void)send_message(resp);
+                }
+            } else {
+                hbb::Message resp;
+                auto* pf = resp.mutable_misc()->mutable_plugin_failure();
+                pf->set_id(preq.id());
+                pf->set_msg("Plugin registry unavailable");
+                (void)send_message(resp);
+            }
+            break;
+        }
+        case hbb::Misc::kChangeDisplayResolution: {
+            const auto& dr = misc.change_display_resolution();
+            if (dr.has_resolution() && dr.resolution().width() > 0 && dr.resolution().height() > 0) {
+                (void)platform::change_display_resolution(
+                    dr.display(), static_cast<uint32_t>(dr.resolution().width()),
+                    static_cast<uint32_t>(dr.resolution().height()));
+            }
+            break;
+        }
         case hbb::Misc::kCloseReason: {
             stop_.store(true, std::memory_order_release);
             break;
@@ -1299,9 +1430,25 @@ void ServerConnection::cleanup() {
         ctx_->video->remove_subscriber(conn_id_);
         subscribed_video_ = false;
     }
+    if (subscribed_camera_ && ctx_ && ctx_->camera) {
+        ctx_->camera->remove_subscriber(conn_id_);
+        subscribed_camera_ = false;
+    }
     if (subscribed_audio_ && ctx_ && ctx_->audio) {
         ctx_->audio->remove_subscriber(conn_id_);
         subscribed_audio_ = false;
+    }
+    if (ctx_ && ctx_->recorder && ctx_->recorder->is_recording(conn_id_)) {
+        (void)ctx_->recorder->stop_recording(conn_id_);
+    }
+    if (ctx_ && ctx_->switch_sides) {
+        ctx_->switch_sides->cancel_for_connection(conn_id_);
+    }
+    if (ctx_ && ctx_->voice_call) {
+        ctx_->voice_call->on_connection_closed(conn_id_);
+    }
+    if (ctx_ && ctx_->clip_bridge) {
+        ctx_->clip_bridge->on_connection_closed(conn_id_);
     }
     if (ctx_ && ctx_->input) {
         ctx_->input->on_connection_closed(conn_id_);

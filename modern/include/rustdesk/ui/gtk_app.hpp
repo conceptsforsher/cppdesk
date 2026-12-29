@@ -293,6 +293,9 @@ public:
     void set_on_connect(std::function<void(const std::string& target, client::ClientMode mode)> cb);
     void set_on_open_settings(std::function<void()> cb);
     void set_on_open_cm(std::function<void()> cb);
+    void set_on_open_peers_mgr(std::function<void()> cb);
+    void set_on_open_trusted_devices(std::function<void()> cb);
+    void set_on_open_audit_plugins(std::function<void()> cb);
 
 private:
     GtkWidget* build_left_pane();
@@ -322,6 +325,9 @@ private:
     std::function<void(const std::string&, client::ClientMode)> on_connect_;
     std::function<void()> on_open_settings_;
     std::function<void()> on_open_cm_;
+    std::function<void()> on_open_peers_mgr_;
+    std::function<void()> on_open_trusted_devices_;
+    std::function<void()> on_open_audit_plugins_;
 };
 
 // Launches the full GTK3 + Cairo desktop application (registered with core_main).

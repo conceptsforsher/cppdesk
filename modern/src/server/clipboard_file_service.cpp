@@ -69,11 +69,11 @@ std::optional<clipboard::ClipboardFile> proto_to_cliprdr(const hbb::Cliprdr& pro
 std::optional<hbb::Cliprdr> cliprdr_to_proto(const clipboard::ClipboardFile& cf) {
     using namespace clipboard;
     hbb::Cliprdr out;
-    if (std::holds_alternative<ClipboardFileMonitorReady>(cf)) {
+    if (std::holds_alternative<ClipboardFileMonitorReady>(cf.payload)) {
         out.mutable_ready();
         return out;
     }
-    if (const auto* fl = std::get_if<ClipboardFileFormatList>(&cf)) {
+    if (const auto* fl = std::get_if<ClipboardFileFormatList>(&cf.payload)) {
         auto* p = out.mutable_format_list();
         for (const auto& [id, name] : fl->format_list) {
             auto* f = p->add_formats();
@@ -82,21 +82,21 @@ std::optional<hbb::Cliprdr> cliprdr_to_proto(const clipboard::ClipboardFile& cf)
         }
         return out;
     }
-    if (const auto* r = std::get_if<ClipboardFileFormatListResponse>(&cf)) {
+    if (const auto* r = std::get_if<ClipboardFileFormatListResponse>(&cf.payload)) {
         out.mutable_format_list_response()->set_msg_flags(r->msg_flags);
         return out;
     }
-    if (const auto* r = std::get_if<ClipboardFileFormatDataRequest>(&cf)) {
+    if (const auto* r = std::get_if<ClipboardFileFormatDataRequest>(&cf.payload)) {
         out.mutable_format_data_request()->set_requested_format_id(r->requested_format_id);
         return out;
     }
-    if (const auto* r = std::get_if<ClipboardFileFormatDataResponse>(&cf)) {
+    if (const auto* r = std::get_if<ClipboardFileFormatDataResponse>(&cf.payload)) {
         auto* p = out.mutable_format_data_response();
         p->set_msg_flags(r->msg_flags);
         p->set_format_data(r->format_data.data(), r->format_data.size());
         return out;
     }
-    if (const auto* r = std::get_if<ClipboardFileContentsRequest>(&cf)) {
+    if (const auto* r = std::get_if<ClipboardFileContentsRequest>(&cf.payload)) {
         auto* p = out.mutable_file_contents_request();
         p->set_stream_id(r->stream_id);
         p->set_list_index(r->list_index);
@@ -108,18 +108,18 @@ std::optional<hbb::Cliprdr> cliprdr_to_proto(const clipboard::ClipboardFile& cf)
         p->set_clip_data_id(r->clip_data_id);
         return out;
     }
-    if (const auto* r = std::get_if<ClipboardFileContentsResponse>(&cf)) {
+    if (const auto* r = std::get_if<ClipboardFileContentsResponse>(&cf.payload)) {
         auto* p = out.mutable_file_contents_response();
         p->set_msg_flags(r->msg_flags);
         p->set_stream_id(r->stream_id);
         p->set_requested_data(r->requested_data.data(), r->requested_data.size());
         return out;
     }
-    if (std::holds_alternative<ClipboardFileTryEmpty>(cf)) {
+    if (std::holds_alternative<ClipboardFileTryEmpty>(cf.payload)) {
         out.mutable_try_empty();
         return out;
     }
-    if (const auto* ff = std::get_if<ClipboardFileFiles>(&cf)) {
+    if (const auto* ff = std::get_if<ClipboardFileFiles>(&cf.payload)) {
         auto* p = out.mutable_files();
         for (const auto& [name, sz] : ff->files) {
             auto* f = p->add_files();
@@ -138,30 +138,29 @@ void ClipboardFileBridge::set_sender(SendProtoFn sender) {
     sender_ = std::move(sender);
 }
 
+bool ClipboardFileBridge::has_sender() const {
+    std::lock_guard<std::mutex> lk(mu_);
+    return static_cast<bool>(sender_);
+}
+
 bool ClipboardFileBridge::publish_local_files(int32_t conn_id,
                                               const std::vector<std::filesystem::path>& paths) {
-    std::vector<clipboard::FileDescription> descs;
+    std::vector<std::string> str_paths;
     for (const auto& p : paths) {
         std::error_code ec;
         if (!std::filesystem::exists(p, ec)) continue;
-        clipboard::FileDescription fd;
-        fd.path = p;
-        fd.name = p.filename().string();
-        fd.is_dir = std::filesystem::is_directory(p, ec);
-        fd.size = fd.is_dir ? 0 : std::filesystem::file_size(p, ec);
-        descs.push_back(std::move(fd));
+        str_paths.push_back(p.string());
     }
-    if (descs.empty()) return false;
-
-    const auto pdu = clipboard::construct_file_list(descs);
-    const int32_t lid = clipboard::file_list_id(pdu.data(), pdu.size());
+    if (str_paths.empty()) return false;
 
     SendProtoFn send_fn;
     {
         std::lock_guard<std::mutex> lk(mu_);
-        files_server_.load_file_list(lid, std::move(descs));
+        files_server_.sync_files(str_paths);
+        auto [lid, pdu] = files_server_.get_file_list_pdu(conn_id);
+        if (pdu.empty()) return false;
         last_list_id_ = lid;
-        last_fdesc_pdu_ = pdu;
+        last_fdesc_pdu_ = std::move(pdu);
         send_fn = sender_;
     }
 
@@ -184,53 +183,57 @@ std::vector<hbb::Cliprdr> ClipboardFileBridge::handle_incoming(int32_t conn_id,
         switch (msg.union_case()) {
             case hbb::Cliprdr::kFormatList: {
                 hbb::Cliprdr ack;
-                ack.mutable_format_list_response()->set_msg_flags(1);  // CB_RESPONSE_OK
+                ack.mutable_format_list_response()->set_msg_flags(clipboard::kCbResponseOk);
                 replies.push_back(std::move(ack));
                 break;
             }
             case hbb::Cliprdr::kFormatDataRequest: {
                 hbb::Cliprdr resp;
                 auto* fdr = resp.mutable_format_data_response();
+                auto [lid, pdu] = files_server_.get_file_list_pdu(conn_id);
+                if (!pdu.empty()) {
+                    last_list_id_ = lid;
+                    last_fdesc_pdu_ = pdu;
+                }
                 if (!last_fdesc_pdu_.empty()) {
-                    fdr->set_msg_flags(1);
+                    fdr->set_msg_flags(clipboard::kCbResponseOk);
                     fdr->set_format_data(last_fdesc_pdu_.data(), last_fdesc_pdu_.size());
                 } else {
-                    fdr->set_msg_flags(2);  // CB_RESPONSE_FAIL
+                    fdr->set_msg_flags(clipboard::kCbResponseFail);
                 }
                 replies.push_back(std::move(resp));
                 break;
             }
             case hbb::Cliprdr::kFileContentsRequest: {
                 const auto& r = msg.file_contents_request();
-                const int32_t cid = r.have_clip_data_id() ? r.clip_data_id() : last_list_id_;
-                hbb::Cliprdr resp;
-                auto* fcr = resp.mutable_file_contents_response();
-                fcr->set_stream_id(r.stream_id());
+                clipboard::ClipboardFileContentsRequest req;
+                req.stream_id = r.stream_id();
+                req.list_index = r.list_index();
+                req.dw_flags = r.dw_flags();
+                req.n_position_low = r.n_position_low();
+                req.n_position_high = r.n_position_high();
+                req.cb_requested = r.cb_requested();
+                req.have_clip_data_id = r.have_clip_data_id();
+                req.clip_data_id = r.have_clip_data_id() ? r.clip_data_id() : last_list_id_;
+
                 try {
-                    if (r.dw_flags() == 1) {
-                        // FILECONTENTS_SIZE (8-byte little-endian file size)
-                        const uint64_t sz = files_server_.file_size(cid, r.list_index());
-                        uint8_t le[8];
-                        for (int i = 0; i < 8; ++i) le[i] = static_cast<uint8_t>((sz >> (i * 8)) & 0xFF);
-                        fcr->set_msg_flags(1);
-                        fcr->set_requested_data(le, 8);
-                    } else if (r.dw_flags() == 2) {
-                        // FILECONTENTS_RANGE
-                        const uint64_t offset =
-                            (static_cast<uint64_t>(static_cast<uint32_t>(r.n_position_high())) << 32) |
-                            static_cast<uint32_t>(r.n_position_low());
-                        const auto chunk = files_server_.read_range(
-                            cid, r.list_index(), offset,
-                            static_cast<uint64_t>(std::max<int32_t>(0, r.cb_requested())));
-                        fcr->set_msg_flags(1);
-                        fcr->set_requested_data(chunk.data(), chunk.size());
+                    const auto cf_resp = files_server_.serve_file_contents(conn_id, req);
+                    if (auto proto_resp = cliprdr_to_proto(cf_resp)) {
+                        replies.push_back(std::move(*proto_resp));
                     } else {
-                        fcr->set_msg_flags(2);
+                        hbb::Cliprdr fail;
+                        fail.mutable_file_contents_response()->set_stream_id(r.stream_id());
+                        fail.mutable_file_contents_response()->set_msg_flags(
+                            clipboard::kCbResponseFail);
+                        replies.push_back(std::move(fail));
                     }
                 } catch (...) {
-                    fcr->set_msg_flags(2);
+                    hbb::Cliprdr fail;
+                    fail.mutable_file_contents_response()->set_stream_id(r.stream_id());
+                    fail.mutable_file_contents_response()->set_msg_flags(
+                        clipboard::kCbResponseFail);
+                    replies.push_back(std::move(fail));
                 }
-                replies.push_back(std::move(resp));
                 break;
             }
             default:
@@ -260,7 +263,7 @@ hbb::Message ClipboardFileBridge::make_file_size_request(int32_t stream_id, int3
     auto* r = m.mutable_cliprdr()->mutable_file_contents_request();
     r->set_stream_id(stream_id);
     r->set_list_index(list_index);
-    r->set_dw_flags(1);
+    r->set_dw_flags(static_cast<int32_t>(clipboard::kFileContentsFlagSize));
     r->set_cb_requested(8);
     r->set_have_clip_data_id(true);
     r->set_clip_data_id(clip_data_id);
@@ -274,7 +277,7 @@ hbb::Message ClipboardFileBridge::make_file_range_request(int32_t stream_id, int
     auto* r = m.mutable_cliprdr()->mutable_file_contents_request();
     r->set_stream_id(stream_id);
     r->set_list_index(list_index);
-    r->set_dw_flags(2);
+    r->set_dw_flags(static_cast<int32_t>(clipboard::kFileContentsFlagRange));
     r->set_n_position_low(static_cast<int32_t>(offset & 0xFFFFFFFFu));
     r->set_n_position_high(static_cast<int32_t>((offset >> 32) & 0xFFFFFFFFu));
     r->set_cb_requested(static_cast<int32_t>(length));

@@ -26,6 +26,8 @@
 
 namespace rustdesk::client {
 
+struct TransportCandidate;
+
 enum class ClientMode {
     RemoteDesktop,
     FileTransfer,
@@ -61,6 +63,7 @@ struct ClientCallbacks {
     std::function<void(const std::vector<float>& pcm, uint32_t sample_rate, uint32_t channels)>
         on_audio_pcm;
     std::function<void(const hbb::Clipboard&)> on_clipboard;
+    std::function<void(const hbb::Cliprdr&)> on_cliprdr;
     std::function<void(const std::string& text)> on_chat;
     std::function<void(const hbb::FileResponse&)> on_file_response;
     std::function<void(const hbb::TerminalResponse&)> on_terminal_response;
@@ -68,6 +71,10 @@ struct ClientCallbacks {
     std::function<void(const hbb::ScreenshotResponse&)> on_screenshot;
     std::function<void(const hbb::BackNotification&)> on_back_notification;
     std::function<void(const hbb::PermissionInfo&)> on_permission_info;
+    std::function<void(const hbb::VoiceCallResponse&)> on_voice_call_response;
+    std::function<void(const std::string& response)> on_elevation_response;
+    std::function<void(const hbb::PluginRequest&)> on_plugin_response;
+    std::function<void(const hbb::PluginFailure&)> on_plugin_failure;
     std::function<void(const std::string& reason)> on_disconnected;
 };
 
@@ -160,6 +167,11 @@ public:
     ClientConnectResult connect_stream(hbb_common::Stream stream,
                                        const ClientConnectOptions& opts);
 
+    // Happy Eyeballs multi-transport race (TCP / WS / WebRTC / Relay) then handshake + login.
+    ClientConnectResult connect_raced(const std::vector<TransportCandidate>& candidates,
+                                      const ClientConnectOptions& opts,
+                                      uint64_t race_timeout_ms = 8000);
+
     void disconnect(const std::string& reason = {});
     bool is_connected() const;
 
@@ -215,12 +227,21 @@ public:
     bool send_port_forward_data(int32_t channel_id, const std::vector<uint8_t>& data);
     bool close_port_forward(int32_t channel_id);
 
-    // Voice call signaling.
+    // Voice call, Cliprdr, Elevation, and Plugin signaling.
     bool send_voice_call_request(bool connect);
+    bool send_cliprdr(const hbb::Cliprdr& cr);
+    bool send_elevation_request(bool direct, const std::string& username = {},
+                                const std::string& password = {});
+    bool send_plugin_request(const std::string& plugin_id,
+                             const std::vector<uint8_t>& content);
 
     // Live state inspection.
     hbb::PeerInfo peer_info() const;
     std::optional<DecodedFrame> latest_frame() const;
+    std::optional<hbb::CursorData> current_cursor() const;
+    size_t cursor_cache_size() const;
+    uint64_t cursor_cache_hits() const;
+    uint64_t cursor_cache_misses() const;
     QualityStats quality_stats() const;
     std::vector<uint8_t> issued_trusted_device_token() const;
     uint32_t negotiated_kx_version() const;

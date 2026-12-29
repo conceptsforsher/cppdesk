@@ -24,6 +24,13 @@ struct RustDeskServer::Impl {
     LoginFailureChecker login_checker;
     privacy_mode::PrivacyModeManager privacy;
     VirtualDisplayManager virtual_display;
+    CameraService camera;
+    ServerRecordingService recorder;
+    SwitchSidesCoordinator switch_sides;
+    VoiceCallManager voice_call;
+    ElevationManager elevation;
+    PluginRegistry plugins;
+    ClipboardFileBridge clip_bridge;
     std::shared_ptr<ServerContext> ctx;
 
     std::atomic<bool> running{false};
@@ -43,7 +50,9 @@ struct RustDeskServer::Impl {
     explicit Impl(ServerStartOptions options)
         : opts(std::move(options)),
           video(opts.custom_frame_source),
-          privacy(std::make_shared<privacy_mode::InMemoryPrivacyBackend>(true)) {
+          privacy(std::make_shared<privacy_mode::InMemoryPrivacyBackend>(true)),
+          camera(opts.custom_camera_source),
+          recorder(opts.recording_policy) {
         input.set_dry_run(opts.input_dry_run);
         ctx = std::make_shared<ServerContext>();
         ctx->auth = opts.auth;
@@ -57,9 +66,26 @@ struct RustDeskServer::Impl {
         ctx->login_checker = &login_checker;
         ctx->privacy = &privacy;
         ctx->virtual_display = &virtual_display;
+        ctx->camera = &camera;
+        ctx->recorder = &recorder;
+        ctx->switch_sides = &switch_sides;
+        ctx->voice_call = &voice_call;
+        ctx->elevation = &elevation;
+        ctx->plugins = &plugins;
+        ctx->clip_bridge = &clip_bridge;
         ctx->trusted_scope = trusted_devices::sha256_bytes(
             reinterpret_cast<const uint8_t*>(opts.auth.id.data()), opts.auth.id.size());
         ctx->trusted_grants.revoke(ctx->trusted_scope);
+
+        clip_bridge.set_sender([this](int32_t cid, const hbb::Message& m) {
+            std::shared_ptr<ServerConnection> conn;
+            {
+                std::lock_guard<std::mutex> lk(conns_mu);
+                auto it = active_conns.find(cid);
+                if (it != active_conns.end()) conn = it->second;
+            }
+            return conn ? conn->send_message(m) : false;
+        });
     }
 
     int32_t spawn_connection(hbb_common::Stream stream) {
@@ -160,6 +186,8 @@ bool RustDeskServer::start() {
 void RustDeskServer::stop() {
     if (!impl_->running.exchange(false, std::memory_order_acq_rel)) return;
     impl_->video.stop();
+    impl_->camera.stop();
+    impl_->recorder.stop_all();
     if (impl_->mediator) {
         impl_->mediator->stop();
         impl_->mediator.reset();
@@ -250,6 +278,16 @@ std::vector<SessionSnapshot> RustDeskServer::active_connections() const {
     return out;
 }
 
+bool RustDeskServer::send_message(int32_t conn_id, const hbb::Message& msg) {
+    std::shared_ptr<ServerConnection> conn;
+    {
+        std::lock_guard<std::mutex> lk(impl_->conns_mu);
+        auto it = impl_->active_conns.find(conn_id);
+        if (it != impl_->active_conns.end()) conn = it->second;
+    }
+    return conn ? conn->send_message(msg) : false;
+}
+
 bool RustDeskServer::send_chat(int32_t conn_id, const std::string& text) {
     std::shared_ptr<ServerConnection> conn;
     {
@@ -295,6 +333,13 @@ TerminalService& RustDeskServer::terminal_service() { return impl_->terminal; }
 LoginFailureChecker& RustDeskServer::login_checker() { return impl_->login_checker; }
 privacy_mode::PrivacyModeManager& RustDeskServer::privacy_manager() { return impl_->privacy; }
 VirtualDisplayManager& RustDeskServer::virtual_display_manager() { return impl_->virtual_display; }
+CameraService& RustDeskServer::camera_service() { return impl_->camera; }
+ServerRecordingService& RustDeskServer::recording_service() { return impl_->recorder; }
+SwitchSidesCoordinator& RustDeskServer::switch_sides() { return impl_->switch_sides; }
+VoiceCallManager& RustDeskServer::voice_call_manager() { return impl_->voice_call; }
+ElevationManager& RustDeskServer::elevation_manager() { return impl_->elevation; }
+PluginRegistry& RustDeskServer::plugin_registry() { return impl_->plugins; }
+ClipboardFileBridge& RustDeskServer::clipboard_file_bridge() { return impl_->clip_bridge; }
 ServerContext& RustDeskServer::context() { return *impl_->ctx; }
 
 }  // namespace rustdesk::server

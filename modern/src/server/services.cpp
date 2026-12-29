@@ -419,6 +419,12 @@ std::optional<hbb::CursorData> VideoService::cached_cursor_data(uint64_t id) con
     return it->second;
 }
 
+void VideoService::cache_cursor_data(const hbb::CursorData& cd) {
+    if (cd.id() == 0) return;
+    std::lock_guard<std::mutex> lk(impl_->mu);
+    impl_->cursor_cache[cd.id()] = cd;
+}
+
 // --- AudioService ------------------------------------------------------------
 
 struct AudioService::Impl {

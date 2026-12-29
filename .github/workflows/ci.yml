@@ -139,6 +139,18 @@ jobs:
             exit 1
           }
 
+      - name: Smoke test cppdesk_modern CLI and MCP stdio
+        if: ${{ success() }}
+        run: |
+          set -euo pipefail
+          test -x build-modern/cppdesk_modern
+          ./build-modern/cppdesk_modern --version | grep -q "cppdesk_modern"
+          ./build-modern/cppdesk_modern --help | grep -q "\-\-mcp-stdio"
+          ./build-modern/cppdesk_modern --status | grep -q "Version:"
+          ./build-modern/cppdesk_modern --install-service | grep -q "ExecStart="
+          printf '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\n{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}\n' \
+            | ./build-modern/cppdesk_modern --mcp-stdio | grep -q '"tools"'
+
       - name: Package modern binary (when built)
         if: ${{ success() }}
         run: |

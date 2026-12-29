@@ -14,9 +14,14 @@
 #include <message.pb.h>
 #include <rustdesk/auth_2fa.hpp>
 #include <rustdesk/privacy_mode.hpp>
+#include <rustdesk/server/camera_service.hpp>
+#include <rustdesk/server/clipboard_file_service.hpp>
 #include <rustdesk/server/login_failure_check.hpp>
+#include <rustdesk/server/recording_service.hpp>
 #include <rustdesk/server/services.hpp>
+#include <rustdesk/server/switch_sides_and_voice.hpp>
 #include <rustdesk/server/terminal_service.hpp>
+#include <rustdesk/tray_and_account.hpp>
 #include <rustdesk/trusted_devices.hpp>
 #include <rustdesk/virtual_display_manager.hpp>
 
@@ -120,6 +125,13 @@ struct ServerContext {
     LoginFailureChecker* login_checker = nullptr;
     privacy_mode::PrivacyModeManager* privacy = nullptr;
     VirtualDisplayManager* virtual_display = nullptr;
+    CameraService* camera = nullptr;
+    ServerRecordingService* recorder = nullptr;
+    SwitchSidesCoordinator* switch_sides = nullptr;
+    VoiceCallManager* voice_call = nullptr;
+    ElevationManager* elevation = nullptr;
+    PluginRegistry* plugins = nullptr;
+    ClipboardFileBridge* clip_bridge = nullptr;
 
     // Shared trusted-device v2 grants (protected by trusted_mu).
     std::mutex trusted_mu;
@@ -198,6 +210,7 @@ private:
     uint32_t fps_ = 30;
     bool subscribed_video_ = false;
     bool subscribed_audio_ = false;
+    bool subscribed_camera_ = false;
 
     // Active file transfer jobs (keyed by job id).
     std::unordered_map<int32_t, base::fs::TransferJob> write_jobs_;

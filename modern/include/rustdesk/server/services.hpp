@@ -103,8 +103,9 @@ public:
     // Captures a single BGRA screenshot of `display_idx`.
     std::optional<RawBgraFrame> capture_screenshot(int32_t display_idx) const;
 
-    // Looks up cached cursor image by XXH3 content ID (for Misc::request_cursor_data).
+    // Looks up or seeds cached cursor image by XXH3 content ID (for Misc::request_cursor_data).
     std::optional<hbb::CursorData> cached_cursor_data(uint64_t id) const;
+    void cache_cursor_data(const hbb::CursorData& cd);
 
     VideoQoS& qos() { return qos_; }
 

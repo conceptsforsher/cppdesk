@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // gtk_app.cpp — GTK3 + Cairo Desktop Application Orchestrator for CppDesk Modern.
 #include <rustdesk/ui/gtk_app.hpp>
+#include <rustdesk/ui/gtk_extras.hpp>
 
 #include <iostream>
 
@@ -18,13 +19,20 @@ int run_desktop_app(const CliArgs& args) {
 
     UiInterface ui_model;
     ConnectionManagerModel cm_model;
+    trusted_devices::Grants trusted_grants;
+    AccountAndAuditClient audit_client;
+    PluginRegistry plugin_registry;
 
     std::vector<std::unique_ptr<RemoteSessionWindow>> remote_windows;
+    std::vector<std::unique_ptr<CameraViewerWindow>> camera_windows;
     std::vector<std::unique_ptr<FileTransferWindow>> ft_windows;
     std::vector<std::unique_ptr<TerminalWindow>> term_windows;
     std::vector<std::unique_ptr<PortForwardWindow>> pf_windows;
     std::unique_ptr<SettingsDialog> settings_dlg;
     std::unique_ptr<ConnectionManagerWindow> cm_win;
+    std::unique_ptr<PeerManagementDialog> peers_dlg;
+    std::unique_ptr<TrustedDevicesDialog> trusted_dlg;
+    std::unique_ptr<AuditAndPluginsDialog> audit_dlg;
 
     auto launch_session = [&](const std::string& target, client::ClientMode mode,
                               const std::string& initial_pw, GtkWindow* parent) {
@@ -74,6 +82,10 @@ int run_desktop_app(const CliArgs& args) {
             auto w = std::make_unique<PortForwardWindow>(ctrl);
             w->show();
             pf_windows.push_back(std::move(w));
+        } else if (mode == client::ClientMode::ViewCamera) {
+            auto w = std::make_unique<CameraViewerWindow>(ctrl);
+            w->show();
+            camera_windows.push_back(std::move(w));
         } else {
             auto w = std::make_unique<RemoteSessionWindow>(ctrl);
             w->set_on_open_file_transfer([&](std::shared_ptr<SessionController> sc) {
@@ -123,6 +135,30 @@ int run_desktop_app(const CliArgs& args) {
         if (!cm_win) cm_win = std::make_unique<ConnectionManagerWindow>(&cm_model);
         cm_win->refresh_clients();
         cm_win->show();
+    });
+    main_win.set_on_open_peers_mgr([&]() {
+        if (!peers_dlg) {
+            peers_dlg =
+                std::make_unique<PeerManagementDialog>(GTK_WINDOW(main_win.window()), &ui_model);
+        }
+        peers_dlg->reload_lan();
+        peers_dlg->show();
+    });
+    main_win.set_on_open_trusted_devices([&]() {
+        if (!trusted_dlg) {
+            trusted_dlg = std::make_unique<TrustedDevicesDialog>(GTK_WINDOW(main_win.window()),
+                                                                 &trusted_grants);
+        }
+        trusted_dlg->reload();
+        trusted_dlg->show();
+    });
+    main_win.set_on_open_audit_plugins([&]() {
+        if (!audit_dlg) {
+            audit_dlg = std::make_unique<AuditAndPluginsDialog>(GTK_WINDOW(main_win.window()),
+                                                                &audit_client, &plugin_registry);
+        }
+        audit_dlg->reload();
+        audit_dlg->show();
     });
 
     main_win.show();

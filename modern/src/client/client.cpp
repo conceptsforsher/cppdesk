@@ -2,6 +2,7 @@
 // client.cpp — C++20 implementation of modern src/client.rs + src/client/io_loop.rs
 // + src/client/file_trait.rs (rustdesk@8cf2266, v1.5.5).
 #include <rustdesk/client/client.hpp>
+#include <rustdesk/client/client_engines.hpp>
 
 #include <base/fs.hpp>
 #include <hbb_common/compress.hpp>
@@ -77,8 +78,9 @@ struct RustDeskClient::Impl {
     bool recording_requested = false;
     std::chrono::steady_clock::time_point record_start;
 
-    // Audio decoder.
+    // Audio decoder & bounded LRU cursor shape cache (RustDesk 1.5.0+ cursor_id protocol).
     ClientAudioHandler audio;
+    CursorStore cursor_store{64};
 
     // Quality & delay stats.
     QualityStats stats;
@@ -232,7 +234,21 @@ struct RustDeskClient::Impl {
                 break;
             }
             case hbb::Message::kCursorData: {
+                cursor_store.put(msg.cursor_data());
                 if (callbacks.on_cursor_data) callbacks.on_cursor_data(msg.cursor_data());
+                break;
+            }
+            case hbb::Message::kCursorId: {
+                hbb::Message req;
+                if (cursor_store.select_cursor(msg.cursor_id(), req)) {
+                    if (callbacks.on_cursor_data) {
+                        if (auto cur = cursor_store.current_cursor()) {
+                            callbacks.on_cursor_data(*cur);
+                        }
+                    }
+                } else {
+                    (void)send(req);
+                }
                 break;
             }
             case hbb::Message::kAudioFrame: {
@@ -263,6 +279,16 @@ struct RustDeskClient::Impl {
             }
             case hbb::Message::kClipboard: {
                 if (callbacks.on_clipboard) callbacks.on_clipboard(msg.clipboard());
+                break;
+            }
+            case hbb::Message::kCliprdr: {
+                if (callbacks.on_cliprdr) callbacks.on_cliprdr(msg.cliprdr());
+                break;
+            }
+            case hbb::Message::kVoiceCallResponse: {
+                if (callbacks.on_voice_call_response) {
+                    callbacks.on_voice_call_response(msg.voice_call_response());
+                }
                 break;
             }
             case hbb::Message::kPeerInfo: {
@@ -341,6 +367,18 @@ struct RustDeskClient::Impl {
                 } else if (m.has_permission_info()) {
                     if (callbacks.on_permission_info) {
                         callbacks.on_permission_info(m.permission_info());
+                    }
+                } else if (m.has_elevation_response()) {
+                    if (callbacks.on_elevation_response) {
+                        callbacks.on_elevation_response(m.elevation_response());
+                    }
+                } else if (m.has_plugin_request()) {
+                    if (callbacks.on_plugin_response) {
+                        callbacks.on_plugin_response(m.plugin_request());
+                    }
+                } else if (m.has_plugin_failure()) {
+                    if (callbacks.on_plugin_failure) {
+                        callbacks.on_plugin_failure(m.plugin_failure());
                     }
                 } else if (m.has_close_reason()) {
                     stop.store(true, std::memory_order_release);
@@ -699,6 +737,18 @@ ClientConnectResult RustDeskClient::connect_stream(hbb_common::Stream stream,
         disconnect();
         return res;
     }
+}
+
+ClientConnectResult RustDeskClient::connect_raced(
+    const std::vector<TransportCandidate>& candidates, const ClientConnectOptions& opts,
+    uint64_t race_timeout_ms) {
+    auto outcome = ConnectionRacer::race(candidates, race_timeout_ms);
+    if (!outcome.connected || !outcome.stream.has_value()) {
+        ClientConnectResult r;
+        r.error = outcome.errors.empty() ? "All transport candidates failed" : outcome.errors.front();
+        return r;
+    }
+    return connect_stream(std::move(*outcome.stream), opts);
 }
 
 void RustDeskClient::disconnect(const std::string& reason) {
@@ -1062,6 +1112,34 @@ bool RustDeskClient::send_voice_call_request(bool connect) {
     return impl_->send(msg);
 }
 
+bool RustDeskClient::send_cliprdr(const hbb::Cliprdr& cr) {
+    hbb::Message msg;
+    *msg.mutable_cliprdr() = cr;
+    return impl_->send(msg);
+}
+
+bool RustDeskClient::send_elevation_request(bool direct, const std::string& username,
+                                            const std::string& password) {
+    hbb::Message msg;
+    auto* er = msg.mutable_misc()->mutable_elevation_request();
+    if (direct) {
+        er->set_direct(true);
+    } else {
+        er->mutable_logon()->set_username(username);
+        er->mutable_logon()->set_password(password);
+    }
+    return impl_->send(msg);
+}
+
+bool RustDeskClient::send_plugin_request(const std::string& plugin_id,
+                                         const std::vector<uint8_t>& content) {
+    hbb::Message msg;
+    auto* pr = msg.mutable_misc()->mutable_plugin_request();
+    pr->set_id(plugin_id);
+    pr->set_content(content.data(), content.size());
+    return impl_->send(msg);
+}
+
 hbb::PeerInfo RustDeskClient::peer_info() const {
     std::lock_guard<std::mutex> lk(impl_->state_mu);
     return impl_->peer_info;
@@ -1071,6 +1149,14 @@ std::optional<DecodedFrame> RustDeskClient::latest_frame() const {
     std::lock_guard<std::mutex> lk(impl_->state_mu);
     return impl_->latest_frame;
 }
+
+std::optional<hbb::CursorData> RustDeskClient::current_cursor() const {
+    return impl_->cursor_store.current_cursor();
+}
+
+size_t RustDeskClient::cursor_cache_size() const { return impl_->cursor_store.size(); }
+uint64_t RustDeskClient::cursor_cache_hits() const { return impl_->cursor_store.hits(); }
+uint64_t RustDeskClient::cursor_cache_misses() const { return impl_->cursor_store.misses(); }
 
 QualityStats RustDeskClient::quality_stats() const {
     std::lock_guard<std::mutex> lk(impl_->state_mu);

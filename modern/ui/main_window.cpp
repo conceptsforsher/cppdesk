@@ -148,6 +148,30 @@ GtkWidget* MainWindow::build_left_pane() {
             if (self->on_open_cm_) self->on_open_cm_();
         }),
         this);
+    GtkWidget* lan_btn = gtk_button_new_with_label(tr("LAN / Wake-on-LAN").c_str());
+    g_signal_connect(
+        lan_btn, "clicked",
+        G_CALLBACK(+[](GtkButton*, gpointer ud) {
+            auto* self = static_cast<MainWindow*>(ud);
+            if (self->on_open_peers_mgr_) self->on_open_peers_mgr_();
+        }),
+        this);
+    GtkWidget* td_btn = gtk_button_new_with_label(tr("Trusted Devices").c_str());
+    g_signal_connect(
+        td_btn, "clicked",
+        G_CALLBACK(+[](GtkButton*, gpointer ud) {
+            auto* self = static_cast<MainWindow*>(ud);
+            if (self->on_open_trusted_devices_) self->on_open_trusted_devices_();
+        }),
+        this);
+    GtkWidget* audit_btn = gtk_button_new_with_label(tr("Audit & Plugins").c_str());
+    g_signal_connect(
+        audit_btn, "clicked",
+        G_CALLBACK(+[](GtkButton*, gpointer ud) {
+            auto* self = static_cast<MainWindow*>(ud);
+            if (self->on_open_audit_plugins_) self->on_open_audit_plugins_();
+        }),
+        this);
     GtkWidget* theme_btn = gtk_button_new_with_label(tr("Theme").c_str());
     g_signal_connect(
         theme_btn, "clicked",
@@ -157,6 +181,9 @@ GtkWidget* MainWindow::build_left_pane() {
         nullptr);
 
     gtk_box_pack_end(GTK_BOX(col), theme_btn, FALSE, FALSE, 0);
+    gtk_box_pack_end(GTK_BOX(col), audit_btn, FALSE, FALSE, 0);
+    gtk_box_pack_end(GTK_BOX(col), td_btn, FALSE, FALSE, 0);
+    gtk_box_pack_end(GTK_BOX(col), lan_btn, FALSE, FALSE, 0);
     gtk_box_pack_end(GTK_BOX(col), cm_btn, FALSE, FALSE, 0);
     gtk_box_pack_end(GTK_BOX(col), settings_btn, FALSE, FALSE, 0);
     return col;
@@ -181,6 +208,7 @@ GtkWidget* MainWindow::build_right_pane() {
     gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(mode_combo_), "file", tr("Transfer file").c_str());
     gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(mode_combo_), "terminal", tr("Terminal").c_str());
     gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(mode_combo_), "port", tr("TCP Tunneling").c_str());
+    gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(mode_combo_), "camera", tr("View Camera").c_str());
     gtk_combo_box_set_active(GTK_COMBO_BOX(mode_combo_), 0);
 
     GtkWidget* go_btn = gtk_button_new_with_label(tr("Connect").c_str());
@@ -195,6 +223,7 @@ GtkWidget* MainWindow::build_right_pane() {
         if (idx == 1) m = client::ClientMode::FileTransfer;
         else if (idx == 2) m = client::ClientMode::Terminal;
         else if (idx == 3) m = client::ClientMode::PortForward;
+        else if (idx == 4) m = client::ClientMode::ViewCamera;
         self->on_connect_(target, m);
     };
     g_signal_connect(go_btn, "clicked", G_CALLBACK(trigger_connect), this);
@@ -354,6 +383,18 @@ void MainWindow::set_on_open_settings(std::function<void()> cb) {
 }
 
 void MainWindow::set_on_open_cm(std::function<void()> cb) { on_open_cm_ = std::move(cb); }
+
+void MainWindow::set_on_open_peers_mgr(std::function<void()> cb) {
+    on_open_peers_mgr_ = std::move(cb);
+}
+
+void MainWindow::set_on_open_trusted_devices(std::function<void()> cb) {
+    on_open_trusted_devices_ = std::move(cb);
+}
+
+void MainWindow::set_on_open_audit_plugins(std::function<void()> cb) {
+    on_open_audit_plugins_ = std::move(cb);
+}
 
 void MainWindow::show() {
     if (window_) gtk_widget_show_all(window_);

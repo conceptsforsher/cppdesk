@@ -65,14 +65,16 @@ void test_cliprdr_file_bridge() {
     const auto proto2 = cliprdr_to_proto(*cf);
     REQUIRE(proto2.has_value() && proto2->has_format_list());
 
-    // 3. Request FormatData -> receives 592-byte FILEDESCRIPTORW PDU.
+    // 3. Request FormatData -> receives Packed File List PDU (u32 + 592B desc + 16B nonce).
     const auto fdr_req = ClipboardFileBridge::make_format_data_request();
     const auto fdr_replies = bridge.handle_incoming(1, fdr_req.cliprdr());
     REQUIRE(fdr_replies.size() == 1 && fdr_replies[0].has_format_data_response());
     const auto& pdu = fdr_replies[0].format_data_response().format_data();
-    REQUIRE(pdu.size() == 4 + clipboard::kFileDescriptorSize);
-    const int32_t list_id = clipboard::file_list_id(
-        reinterpret_cast<const uint8_t*>(pdu.data()), pdu.size());
+    REQUIRE(pdu.size() >= 4 + clipboard::kFileDescriptorSize);
+    const std::vector<uint8_t> pdu_vec(pdu.begin(), pdu.end());
+    const auto parsed = clipboard::parse_file_list_pdu(pdu_vec, 1);
+    REQUIRE(parsed.size() == 1 && parsed[0].size == payload.size());
+    const int32_t list_id = clipboard::file_list_id(pdu_vec);
 
     // 4. Request FILECONTENTS_SIZE -> exact 8-byte LE file length!
     const auto sz_req = ClipboardFileBridge::make_file_size_request(10, 0, list_id);

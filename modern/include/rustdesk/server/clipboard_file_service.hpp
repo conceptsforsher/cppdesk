@@ -31,6 +31,7 @@ public:
     explicit ClipboardFileBridge(SendProtoFn sender = nullptr);
 
     void set_sender(SendProtoFn sender);
+    bool has_sender() const;
 
     // Announces local `paths` as copied files on `conn_id` (emits CliprdrServerFormatList).
     bool publish_local_files(int32_t conn_id, const std::vector<std::filesystem::path>& paths);
