@@ -113,11 +113,33 @@ add_library(base_modern STATIC
 target_link_libraries(base_modern PUBLIC hbb_common_modern)
 
 # --- Workspace libraries ----------------------------------------------------
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(CAIRO REQUIRED IMPORTED_TARGET cairo)
+
 add_subdirectory(libs/magnum-opus)
 add_subdirectory(libs/pulsectl)
 add_subdirectory(libs/parity-tokio-ipc)
 add_subdirectory(libs/systray-rs)
 add_subdirectory(libs/enigo)
+add_subdirectory(libs/scrap)
+
+add_library(virtual_display_modern STATIC
+    libs/virtual_display/src/virtual_display.cpp
+)
+target_include_directories(virtual_display_modern PUBLIC include)
+target_link_libraries(virtual_display_modern PUBLIC ${CMAKE_DL_LIBS})
+
+add_library(portable_modern STATIC
+    libs/portable/src/portable.cpp
+)
+target_include_directories(portable_modern PUBLIC include)
+target_link_libraries(portable_modern PUBLIC hbb_common_modern OpenSSL::Crypto)
+
+add_library(remote_printer_modern STATIC
+    libs/remote_printer/src/remote_printer.cpp
+)
+target_include_directories(remote_printer_modern PUBLIC include)
+target_link_libraries(remote_printer_modern PUBLIC hbb_common_modern)
 
 find_package(CURL REQUIRED)
 
@@ -141,8 +163,9 @@ add_library(rustdesk_core_modern STATIC
 )
 target_link_libraries(rustdesk_core_modern
     PUBLIC base_modern rustdesk_lang_modern
-           magnum_opus pulsectl parity_tokio_ipc systray enigo
-    PRIVATE CURL::libcurl ${SODIUM_LIBRARY})
+           magnum_opus pulsectl parity_tokio_ipc systray enigo scrap
+           virtual_display_modern portable_modern remote_printer_modern
+    PRIVATE CURL::libcurl PkgConfig::CAIRO ${SODIUM_LIBRARY})
 
 # --- Tests ------------------------------------------------------------------
 include(CTest)
@@ -179,3 +202,5 @@ cppdesk_modern_test(test_updater_modern tests/test_updater.cpp rustdesk_core_mod
 cppdesk_modern_test(test_trusted_devices_modern tests/test_trusted_devices.cpp rustdesk_core_modern)
 cppdesk_modern_test(test_whiteboard_http_modern tests/test_whiteboard_http.cpp rustdesk_core_modern)
 cppdesk_modern_test(test_modern_libs tests/test_modern_libs.cpp rustdesk_core_modern)
+cppdesk_modern_test(test_scrap_modern tests/test_scrap_modern.cpp scrap)
+cppdesk_modern_test(test_aux_libs tests/test_aux_libs.cpp virtual_display_modern portable_modern remote_printer_modern)

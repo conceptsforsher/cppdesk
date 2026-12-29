@@ -1784,7 +1784,8 @@ std::optional<WsFramedStream> WsListener::accept(uint64_t timeout_ms) {
         }
     }
     try {
-        const uint64_t hs_timeout = timeout_ms > 0 ? timeout_ms : kDefaultTimeoutMs;
+        const uint64_t hs_timeout =
+            timeout_ms > 0 ? timeout_ms : WsFramedStream::kDefaultTimeoutMs;
         return WsFramedStream::accept_from_fd(cfd, ssl, hs_timeout);
     } catch (...) {
         if (ssl != nullptr) {
