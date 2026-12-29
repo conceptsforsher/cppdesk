@@ -196,8 +196,9 @@ bool AccountAndAuditClient::apply_group_sync_json(const std::string& raw_json) {
 
 bool PluginRegistry::register_plugin(PluginDescriptor desc, Handler handler) {
     if (desc.id.empty() || !handler) return false;
+    const std::string key = desc.id;
     std::lock_guard<std::mutex> lk(mu_);
-    plugins_[desc.id] = std::make_pair(std::move(desc), std::move(handler));
+    plugins_[key] = std::make_pair(std::move(desc), std::move(handler));
     return true;
 }
 

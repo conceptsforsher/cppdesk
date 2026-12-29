@@ -59,6 +59,7 @@ struct RustDeskServer::Impl {
         ctx->virtual_display = &virtual_display;
         ctx->trusted_scope = trusted_devices::sha256_bytes(
             reinterpret_cast<const uint8_t*>(opts.auth.id.data()), opts.auth.id.size());
+        ctx->trusted_grants.revoke(ctx->trusted_scope);
     }
 
     int32_t spawn_connection(hbb_common::Stream stream) {

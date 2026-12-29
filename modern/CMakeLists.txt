@@ -202,6 +202,7 @@ add_library(rustdesk_core_modern STATIC
     src/server/camera_service.cpp
     src/server/recording_service.cpp
     src/server/switch_sides_and_voice.cpp
+    src/server/clipboard_file_service.cpp
     src/client/screenshot.cpp
     src/client/audio_playback.cpp
     src/client/client.cpp
@@ -212,6 +213,7 @@ add_library(rustdesk_core_modern STATIC
     src/tray_and_account.cpp
     src/core_main.cpp
     src/platform/linux.cpp
+    src/platform/linux_desktop.cpp
 )
 target_include_directories(rustdesk_core_modern PRIVATE ${XXHASH_INCLUDE_DIR})
 target_link_libraries(rustdesk_core_modern
@@ -238,6 +240,8 @@ if(GTK3_FOUND)
         ui/settings_dialog.cpp
         ui/cm_window.cpp
         ui/main_window.cpp
+        ui/tabbed_remote_window.cpp
+        ui/management_dialogs.cpp
         ui/gtk_app.cpp
     )
     target_link_libraries(rustdesk_ui_gtk_modern
@@ -299,5 +303,6 @@ cppdesk_modern_test(test_client_server_e2e tests/test_client_server_e2e.cpp rust
 cppdesk_modern_test(test_wave5b_ui_cli tests/test_wave5b_ui_cli.cpp rustdesk_core_modern ${SODIUM_LIBRARY})
 if(GTK3_FOUND)
     cppdesk_modern_test(test_ui_gtk3_modern tests/test_ui_gtk3_modern.cpp rustdesk_ui_gtk_modern ${SODIUM_LIBRARY})
+    cppdesk_modern_test(test_wave8_integration tests/test_wave8_integration.cpp rustdesk_ui_gtk_modern ${SODIUM_LIBRARY})
 endif()
 cppdesk_modern_test(test_wave7_parity tests/test_wave7_parity.cpp rustdesk_core_modern ${SODIUM_LIBRARY})

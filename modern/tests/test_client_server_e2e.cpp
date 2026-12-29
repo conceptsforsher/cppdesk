@@ -414,6 +414,7 @@ void test_webrtc_2fa_trusted_device_e2e() {
         const auto res = cli.connect_webrtc(
             [&](const std::string& offer) { return srv.accept_webrtc_offer(offer, "127.0.0.1"); },
             copts, "127.0.0.1");
+        if (!res.success) std::cerr << "WebRTC 2FA connect error: " << res.error << std::endl;
         REQUIRE(res.success);
         REQUIRE(res.two_fa_required);
         REQUIRE(!res.verified_remote_dtls_fp.empty());
@@ -439,6 +440,7 @@ void test_webrtc_2fa_trusted_device_e2e() {
         const auto res = cli.connect_webrtc(
             [&](const std::string& offer) { return srv.accept_webrtc_offer(offer, "127.0.0.1"); },
             copts, "127.0.0.1");
+        if (!res.success) std::cerr << "WebRTC 2FA connect error: " << res.error << std::endl;
         REQUIRE(res.success);
         REQUIRE(!res.two_fa_required);
         cli.disconnect();
