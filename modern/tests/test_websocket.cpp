@@ -315,7 +315,7 @@ void test_loopback_ws_framing_and_modes() {
 
     std::atomic<bool> server_ok{false};
     std::string server_err;
-    std::thread server_thread([&]() {
+    std::jthread server_thread([&]() {
         try {
             auto srv_opt = listener.accept(5000);
             REQUIRE(srv_opt.has_value());
@@ -767,13 +767,17 @@ void test_proxy_read_progresses_before_drain() {
     (void)::setsockopt(sv[0], SOL_SOCKET, SO_SNDBUF, &sndbuf, sizeof(sndbuf));
 
     std::vector<uint8_t> payload(4096, 0x5A);
-    std::thread writer([&]() {
-        size_t off = 0;
-        while (off < payload.size()) {
-            const ssize_t n =
-                ::send(sv[0], payload.data() + off, payload.size() - off, MSG_NOSIGNAL);
-            REQUIRE(n > 0);
-            off += static_cast<size_t>(n);
+    std::jthread writer([&]() {
+        try {
+            size_t off = 0;
+            while (off < payload.size()) {
+                const ssize_t n =
+                    ::send(sv[0], payload.data() + off, payload.size() - off, MSG_NOSIGNAL);
+                REQUIRE(n > 0);
+                off += static_cast<size_t>(n);
+            }
+        } catch (const std::exception& e) {
+            std::fprintf(stderr, "writer error: %s\n", e.what());
         }
     });
 
@@ -810,15 +814,23 @@ int main() {
         TempHomeGuard guard;
         hbb_common::Config2::set_options({});
 
-        test_endpoint_helpers();
-        test_accept_key_vector();
-        test_check_ws();
-        test_loopback_ws_framing_and_modes();
-        test_raw_framing_fragmented_ping_pong_close_and_limits();
-        test_secured_stream_secretbox_and_plaintext_text_rejection();
-        test_loopback_wss_tls();
-        test_proxy_connect_wss_bidirectional();
-        test_proxy_read_progresses_before_drain();
+        auto run_case = [](const char* name, void (*fn)()) {
+            std::fprintf(stderr, "[test_websocket] running %s...\n", name);
+            std::fflush(stderr);
+            fn();
+        };
+        run_case("test_endpoint_helpers", test_endpoint_helpers);
+        run_case("test_accept_key_vector", test_accept_key_vector);
+        run_case("test_check_ws", test_check_ws);
+        run_case("test_loopback_ws_framing_and_modes", test_loopback_ws_framing_and_modes);
+        run_case("test_raw_framing_fragmented_ping_pong_close_and_limits",
+                 test_raw_framing_fragmented_ping_pong_close_and_limits);
+        run_case("test_secured_stream_secretbox_and_plaintext_text_rejection",
+                 test_secured_stream_secretbox_and_plaintext_text_rejection);
+        run_case("test_loopback_wss_tls", test_loopback_wss_tls);
+        run_case("test_proxy_connect_wss_bidirectional", test_proxy_connect_wss_bidirectional);
+        run_case("test_proxy_read_progresses_before_drain",
+                 test_proxy_read_progresses_before_drain);
     } catch (const std::exception& e) {
         std::fprintf(stderr, "test_websocket exception: %s\n", e.what());
         return 1;

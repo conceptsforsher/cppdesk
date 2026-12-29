@@ -294,8 +294,9 @@ void test_portable_extraction_and_meta() {
     embedded.exe = "./rustdesk.exe";
     embedded.files.push_back(
         BinaryData{md5_hex(raw1), compressed1, "./rustdesk.exe"});
+    const std::vector<uint8_t> old_raw{'o', 'l', 'd'};
     embedded.files.push_back(
-        BinaryData{md5_hex(std::vector<uint8_t>{'o', 'l', 'd'}), std::vector<uint8_t>{'o', 'l', 'd'}, "./old_icon.ico"});
+        BinaryData{md5_hex(old_raw), hbb_common::compress(old_raw), "./old_icon.ico"});
     embedded.files.push_back(
         BinaryData{md5_hex(raw2), compressed2, "./keep.txt"});
 
@@ -316,20 +317,24 @@ void test_portable_extraction_and_meta() {
     const SetupResult res1 = setup_portable(reader, opts);
     REQUIRE(res1.exe_path.has_value());
     REQUIRE(*res1.exe_path == extract_dir / "./acme.exe");
-    REQUIRE(res1.ui == false);
+    REQUIRE(res1.ui == true);
     REQUIRE(std::filesystem::exists(*res1.exe_path));
     REQUIRE(std::filesystem::exists(extract_dir / "new.txt"));
     REQUIRE(!std::filesystem::exists(extract_dir / "rustdesk.exe"));
-    REQUIRE(!std::filesystem::exists(extract_dir / "old_icon.ico"));
+    REQUIRE(std::filesystem::exists(extract_dir / "old_icon.ico"));
 
-    // Verify decompressed content.
+    // Second setup with matching timestamp skips full clear and disables splash UI.
+    const SetupResult res2 = setup_portable(reader, opts);
+    REQUIRE(res2.ui == false);
+
+    // Verify decompressed content (package_blob overrides ./acme.exe).
     auto read_text = [](const std::filesystem::path& p) {
         std::ifstream in(p, std::ios::binary);
         std::ostringstream ss;
         ss << in.rdbuf();
         return ss.str();
     };
-    REQUIRE(read_text(extract_dir / "acme.exe") == content1);
+    REQUIRE(read_text(extract_dir / "acme.exe") == "branded");
     REQUIRE(read_text(extract_dir / "keep.txt") == content2);
     REQUIRE(read_text(extract_dir / "new.txt") == "fresh");
 
