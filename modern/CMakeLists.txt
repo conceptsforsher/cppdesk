@@ -74,6 +74,10 @@ add_library(hbb_common_modern STATIC
     libs/hbb_common/src/log_throttle.cpp
     libs/hbb_common/src/rx_probe.cpp
     libs/hbb_common/src/websocket.cpp
+    libs/hbb_common/src/permanent_password.cpp
+    libs/hbb_common/src/config_ext.cpp
+    libs/hbb_common/src/webrtc.cpp
+    libs/hbb_common/src/transport_ext.cpp
     ${PB_SRCS}
 )
 target_include_directories(hbb_common_modern
@@ -141,7 +145,25 @@ add_library(remote_printer_modern STATIC
 target_include_directories(remote_printer_modern PUBLIC include)
 target_link_libraries(remote_printer_modern PUBLIC hbb_common_modern)
 
+add_library(clipboard_modern STATIC
+    libs/clipboard/src/clipboard.cpp
+)
+target_include_directories(clipboard_modern PUBLIC include)
+target_link_libraries(clipboard_modern PUBLIC base_modern OpenSSL::Crypto)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_package(X11 REQUIRED)
+    target_link_libraries(clipboard_modern PUBLIC X11::X11)
+endif()
+
 find_package(CURL REQUIRED)
+find_library(XXHASH_LIBRARY NAMES xxhash REQUIRED)
+find_path(XXHASH_INCLUDE_DIR NAMES xxhash.h REQUIRED)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_library(PAM_LIBRARY NAMES pam REQUIRED)
+    find_library(UTIL_LIBRARY NAMES util REQUIRED)
+    find_library(XRANDR_LIBRARY NAMES Xrandr REQUIRED)
+    find_library(XFIXES_LIBRARY NAMES Xfixes REQUIRED)
+endif()
 
 # --- rustdesk_lang_modern (54 locales) --------------------------------------
 add_subdirectory(src/lang)
@@ -160,12 +182,28 @@ add_library(rustdesk_core_modern STATIC
     src/trusted_devices.cpp
     src/whiteboard.cpp
     src/hbbs_http.cpp
+    src/keyboard.cpp
+    src/port_forward.cpp
+    src/privacy_mode.cpp
+    src/ipc.cpp
+    src/mcp_stdio.cpp
+    src/rendezvous_mediator.cpp
+    src/virtual_display_manager.cpp
+    src/server/video_qos.cpp
+    src/server/terminal_service.cpp
+    src/server/login_failure_check.cpp
+    src/platform/linux.cpp
 )
+target_include_directories(rustdesk_core_modern PRIVATE ${XXHASH_INCLUDE_DIR})
 target_link_libraries(rustdesk_core_modern
-    PUBLIC base_modern rustdesk_lang_modern
+    PUBLIC base_modern rustdesk_lang_modern clipboard_modern
            magnum_opus pulsectl parity_tokio_ipc systray enigo scrap
            virtual_display_modern portable_modern remote_printer_modern
-    PRIVATE CURL::libcurl PkgConfig::CAIRO ${SODIUM_LIBRARY})
+    PRIVATE CURL::libcurl PkgConfig::CAIRO ${SODIUM_LIBRARY} ${XXHASH_LIBRARY})
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_link_libraries(rustdesk_core_modern
+        PRIVATE X11::X11 ${XRANDR_LIBRARY} ${XFIXES_LIBRARY} ${PAM_LIBRARY} ${UTIL_LIBRARY})
+endif()
 
 # --- Tests ------------------------------------------------------------------
 include(CTest)
@@ -204,3 +242,7 @@ cppdesk_modern_test(test_whiteboard_http_modern tests/test_whiteboard_http.cpp r
 cppdesk_modern_test(test_modern_libs tests/test_modern_libs.cpp rustdesk_core_modern)
 cppdesk_modern_test(test_scrap_modern tests/test_scrap_modern.cpp scrap)
 cppdesk_modern_test(test_aux_libs tests/test_aux_libs.cpp virtual_display_modern portable_modern remote_printer_modern)
+cppdesk_modern_test(test_wave2b_hbb tests/test_wave2b_hbb.cpp hbb_common_modern ${SODIUM_LIBRARY})
+cppdesk_modern_test(test_clipboard_modern tests/test_clipboard_modern.cpp clipboard_modern)
+cppdesk_modern_test(test_wave3b_core tests/test_wave3b_core.cpp rustdesk_core_modern ${SODIUM_LIBRARY})
+cppdesk_modern_test(test_wave4a_server tests/test_wave4a_server.cpp rustdesk_core_modern)

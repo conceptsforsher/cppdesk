@@ -22,6 +22,8 @@
 
 namespace hbb_common {
 
+struct KxTranscript;
+
 // Upstream tungstenite defaults: set_max_packet_length clamps to these so
 // passing SIZE_MAX restores the default bounds.
 inline constexpr size_t kWsDefaultMaxMessageSize = 64ULL << 20;
@@ -195,6 +197,10 @@ public:
     // Installs a 32-byte secretbox key (same contract as set_key).
     void set_key(const std::array<uint8_t, 32>& key);
 
+    // Installs Kx v1 directional split keys derived from the handshake transcript.
+    void set_key_split(const std::vector<uint8_t>& key, bool is_initiator,
+                       const KxTranscript& transcript);
+
     // True when secretbox encryption is active.
     bool is_secured() const { return encrypt_key_.has_value(); }
 
@@ -269,7 +275,8 @@ private:
     bool is_client_ = true;
 
     std::optional<ResolvedAddr> local_addr_;
-    std::optional<std::vector<uint8_t>> encrypt_key_;  // 32 bytes when active
+    std::optional<std::vector<uint8_t>> encrypt_key_;  // 32 bytes send key when active
+    std::optional<std::vector<uint8_t>> decrypt_key_;  // 32 bytes recv key (Kx v1)
     uint64_t encrypt_out_seq_ = 0;
     uint64_t encrypt_in_seq_ = 0;
     uint64_t send_timeout_ms_ = kDefaultTimeoutMs;

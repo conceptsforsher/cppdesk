@@ -2,6 +2,7 @@
 #include <hbb_common/tcp.hpp>
 
 #include <hbb_common/crypto.hpp>
+#include <hbb_common/transport_ext.hpp>
 
 #include <arpa/inet.h>
 #include <fcntl.h>
@@ -310,7 +311,15 @@ void TcpFramedStream::set_key(const std::vector<uint8_t>& key) {
     if (key.size() != crypto::kSecretBoxKeyBytes) {
         throw std::invalid_argument("set_key: secretbox key must be 32 bytes");
     }
-    crypto_ = std::make_tuple(key, 0, 0);
+    crypto_ = std::make_tuple(key, uint64_t(0), uint64_t(0), key);
+}
+
+void TcpFramedStream::set_key_split(const std::vector<uint8_t>& key, bool is_initiator,
+                                    const KxTranscript& transcript) {
+    const auto split = StreamEncrypt::new_split(key, is_initiator, transcript);
+    std::vector<uint8_t> sk(split.send_key.begin(), split.send_key.end());
+    std::vector<uint8_t> rk(split.recv_key->begin(), split.recv_key->end());
+    crypto_ = std::make_tuple(std::move(sk), uint64_t(0), uint64_t(0), std::move(rk));
 }
 
 bool TcpFramedStream::send_all(const uint8_t* data, size_t len) {
@@ -338,10 +347,12 @@ bool TcpFramedStream::send_raw(const std::vector<uint8_t>& msg) {
     std::vector<uint8_t> payload = msg;
     if (crypto_) {
         // key.1 += 1; seal with get_nonce(key.1) parity.
-        auto& [key, seq_out, seq_in] = *crypto_;
+        auto& [send_key, seq_out, seq_in, recv_key] = *crypto_;
         (void)seq_in;
+        (void)recv_key;
         ++seq_out;
-        payload = crypto::secretbox_seal(msg.data(), msg.size(), crypto::seq_nonce(seq_out), key);
+        payload =
+            crypto::secretbox_seal(msg.data(), msg.size(), crypto::seq_nonce(seq_out), send_key);
     }
     std::vector<uint8_t> framed;
     codec_.encode(payload, framed);
@@ -380,14 +391,17 @@ std::optional<std::vector<uint8_t>> TcpFramedStream::recv_frame(int recv_flags) 
             // key.2 += 1; open with get_nonce(key.2) parity. A failed open
             // surfaces as Some(Err("decryption error")) upstream; here it
             // throws (loud and distinct from EOF/timeout nullopt).
-            auto& [key, seq_out, seq_in] = *crypto_;
+            auto& [send_key, seq_out, seq_in, recv_key] = *crypto_;
+            (void)send_key;
             (void)seq_out;
-            ++seq_in;
-            try {
-                *decoded = crypto::secretbox_open(decoded->data(), decoded->size(),
-                                                  crypto::seq_nonce(seq_in), key);
-            } catch (const std::exception&) {
-                throw std::runtime_error("decryption error");
+            if (decoded->size() > 1) {
+                ++seq_in;
+                try {
+                    *decoded = crypto::secretbox_open(decoded->data(), decoded->size(),
+                                                      crypto::seq_nonce(seq_in), recv_key);
+                } catch (const std::exception&) {
+                    throw std::runtime_error("decryption error");
+                }
             }
         }
         return decoded;

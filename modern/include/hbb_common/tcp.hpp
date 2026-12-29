@@ -1,15 +1,6 @@
 // tcp.hpp — translation of libs/hbb_common/src/tcp.rs (transport layer).
 //
-// This provides a framed TCP stream with the same API surface as the Rust
-// FramedStream. Key differences from Rust:
-// - No async/await: uses blocking sockets with timeouts (SO_RCVTIMEO/SO_SNDTIMEO).
-// - Encryption (sodiumoxide secretbox) is a stub until the crypto step lands.
-// - `tokio_util::codec::Framed<BytesCodec>` → manual framing using our BytesCodec.
-// - `super::timeout` → SO_RCVTIMEO/SO_SNDTIMEO + select() fallback.
-// - `super::new_socket` already ported in util.cpp.
-//
-// The API mirrors the Rust methods so higher layers (client/server) can be
-// ported with minimal changes when their turn comes.
+// Provides a framed TCP stream with secretbox v0 & Kx v1 split-key encryption.
 
 #pragma once
 
@@ -24,6 +15,8 @@
 #include <vector>
 
 namespace hbb_common {
+
+struct KxTranscript;
 
 class TcpFramedStream {
 public:
@@ -114,6 +107,10 @@ public:
     // (secretbox::KEYBYTES; upstream enforces this by type).
     void set_key(const std::vector<uint8_t>& key);
 
+    // Install Kx v1 directional split keys derived from the handshake transcript.
+    void set_key_split(const std::vector<uint8_t>& key, bool is_initiator,
+                       const KxTranscript& transcript);
+
     // Set send+receive timeouts in ms (0 = blocking). Used by multi-step
     // handshakes to bound the whole exchange (upstream `timeout()` parity).
     void set_timeout_ms(int timeout_ms);
@@ -132,10 +129,11 @@ public:
     std::optional<ResolvedAddr> peer_addr() const;
 
 private:
-    // Encryption state: (key, outbound_seq, inbound_seq), seqs start at 0.
+    // Encryption state: (send_key, outbound_seq, inbound_seq, optional recv_key).
     // Key is 32 bytes (secretbox::KEYBYTES); nonces come from
     // crypto::seq_nonce (24 zero bytes, first 8 = LE seqnum).
-    std::optional<std::tuple<std::vector<uint8_t>, uint64_t, uint64_t>> crypto_;
+    std::optional<std::tuple<std::vector<uint8_t>, uint64_t, uint64_t, std::vector<uint8_t>>>
+        crypto_;
 
     int fd_ = -1;
     BytesCodec codec_;
