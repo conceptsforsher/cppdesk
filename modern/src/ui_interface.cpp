@@ -150,7 +150,7 @@ void UiInterface::clear_permanent_password() {
 }
 
 server::ApproveMode UiInterface::get_approve_mode() const {
-    const std::string m = hbb_common::Config2::get_option(hbb_common::config::keys::OPTION_APPROVE_MODE);
+    const std::string m = hbb_common::Config2::get_option("approve-mode");
     if (m == "password") return server::ApproveMode::PasswordOnly;
     if (m == "click") return server::ApproveMode::ClickOnly;
     return server::ApproveMode::Both;
@@ -160,7 +160,7 @@ void UiInterface::set_approve_mode(server::ApproveMode mode) {
     std::string v;
     if (mode == server::ApproveMode::PasswordOnly) v = "password";
     else if (mode == server::ApproveMode::ClickOnly) v = "click";
-    hbb_common::Config2::set_option(hbb_common::config::keys::OPTION_APPROVE_MODE, v);
+    hbb_common::Config2::set_option("approve-mode", v);
 }
 
 bool UiInterface::is_2fa_enabled() const {
@@ -197,18 +197,18 @@ void UiInterface::set_local_option(const std::string& key, const std::string& va
 
 ServerEndpointConfig UiInterface::get_server_config() const {
     ServerEndpointConfig cfg;
-    cfg.id_server = get_option(hbb_common::config::keys::OPTION_CUSTOM_RENDEZVOUS_SERVER);
+    cfg.id_server = get_option("custom-rendezvous-server");
     cfg.relay_server = get_option(hbb_common::config::keys::OPTION_RELAY_SERVER);
-    cfg.api_server = get_option(hbb_common::config::keys::OPTION_API_SERVER);
-    cfg.key = get_option(hbb_common::config::keys::OPTION_KEY);
+    cfg.api_server = get_option("api-server");
+    cfg.key = get_option("key");
     return cfg;
 }
 
 void UiInterface::set_server_config(const ServerEndpointConfig& cfg) {
-    set_option(hbb_common::config::keys::OPTION_CUSTOM_RENDEZVOUS_SERVER, cfg.id_server);
+    set_option("custom-rendezvous-server", cfg.id_server);
     set_option(hbb_common::config::keys::OPTION_RELAY_SERVER, cfg.relay_server);
-    set_option(hbb_common::config::keys::OPTION_API_SERVER, cfg.api_server);
-    set_option(hbb_common::config::keys::OPTION_KEY, cfg.key);
+    set_option("api-server", cfg.api_server);
+    set_option("key", cfg.key);
 }
 
 std::string UiInterface::export_server_config_encoded() const {
@@ -261,14 +261,14 @@ bool UiInterface::import_server_config_encoded(const std::string& encoded) {
 }
 
 hbb_common::Socks5Server UiInterface::get_socks_proxy() const {
-    return hbb_common::Config::get_socks().value_or(hbb_common::Socks5Server{});
+    return hbb_common::Config2::get_socks().value_or(hbb_common::Socks5Server{});
 }
 
 void UiInterface::set_socks_proxy(const hbb_common::Socks5Server& proxy) {
     if (proxy.proxy.empty()) {
-        hbb_common::Config::set_socks(std::nullopt);
+        hbb_common::Config2::set_socks(std::nullopt);
     } else {
-        hbb_common::Config::set_socks(proxy);
+        hbb_common::Config2::set_socks(proxy);
     }
 }
 
@@ -279,7 +279,8 @@ std::vector<PeerCard> UiInterface::load_recent_peers() const {
     std::vector<PeerCard> out;
     const auto peers = hbb_common::PeerConfig::peers();
     out.reserve(peers.size());
-    for (const auto& [id, pc] : peers) {
+    for (const auto& [id, ts, pc] : peers) {
+        (void)ts;
         PeerCard card;
         card.id = id;
         card.username = pc.info.username;

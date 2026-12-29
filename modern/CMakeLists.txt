@@ -215,11 +215,35 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         PRIVATE X11::X11 ${XRANDR_LIBRARY} ${XFIXES_LIBRARY} ${PAM_LIBRARY} ${UTIL_LIBRARY})
 endif()
 
+# --- Native GTK3 + Cairo Desktop UI (rustdesk_ui_gtk_modern) ----------------
+pkg_check_modules(GTK3 QUIET IMPORTED_TARGET gtk+-3.0)
+if(GTK3_FOUND)
+    add_library(rustdesk_ui_gtk_modern STATIC
+        ui/theme.cpp
+        ui/dialogs.cpp
+        ui/canvas_widget.cpp
+        ui/remote_window.cpp
+        ui/file_transfer_window.cpp
+        ui/terminal_window.cpp
+        ui/port_forward_window.cpp
+        ui/settings_dialog.cpp
+        ui/cm_window.cpp
+        ui/main_window.cpp
+        ui/gtk_app.cpp
+    )
+    target_link_libraries(rustdesk_ui_gtk_modern
+        PUBLIC rustdesk_core_modern PkgConfig::GTK3 PkgConfig::CAIRO)
+endif()
+
 # --- Main executable (cppdesk_modern) ---------------------------------------
 add_executable(cppdesk_modern
     src/main.cpp
 )
 target_link_libraries(cppdesk_modern PRIVATE rustdesk_core_modern ${SODIUM_LIBRARY})
+if(GTK3_FOUND)
+    target_compile_definitions(cppdesk_modern PRIVATE CPPDESK_HAS_GTK3_UI=1)
+    target_link_libraries(cppdesk_modern PRIVATE rustdesk_ui_gtk_modern)
+endif()
 
 # --- Tests ------------------------------------------------------------------
 include(CTest)
@@ -264,3 +288,6 @@ cppdesk_modern_test(test_wave3b_core tests/test_wave3b_core.cpp rustdesk_core_mo
 cppdesk_modern_test(test_wave4a_server tests/test_wave4a_server.cpp rustdesk_core_modern)
 cppdesk_modern_test(test_client_server_e2e tests/test_client_server_e2e.cpp rustdesk_core_modern ${SODIUM_LIBRARY})
 cppdesk_modern_test(test_wave5b_ui_cli tests/test_wave5b_ui_cli.cpp rustdesk_core_modern ${SODIUM_LIBRARY})
+if(GTK3_FOUND)
+    cppdesk_modern_test(test_ui_gtk3_modern tests/test_ui_gtk3_modern.cpp rustdesk_ui_gtk_modern ${SODIUM_LIBRARY})
+endif()
