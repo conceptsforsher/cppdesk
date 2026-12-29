@@ -192,6 +192,12 @@ add_library(rustdesk_core_modern STATIC
     src/server/video_qos.cpp
     src/server/terminal_service.cpp
     src/server/login_failure_check.cpp
+    src/server/services.cpp
+    src/server/connection.cpp
+    src/server/server.cpp
+    src/client/screenshot.cpp
+    src/client/audio_playback.cpp
+    src/client/client.cpp
     src/platform/linux.cpp
 )
 target_include_directories(rustdesk_core_modern PRIVATE ${XXHASH_INCLUDE_DIR})
@@ -246,3 +252,4 @@ cppdesk_modern_test(test_wave2b_hbb tests/test_wave2b_hbb.cpp hbb_common_modern 
 cppdesk_modern_test(test_clipboard_modern tests/test_clipboard_modern.cpp clipboard_modern)
 cppdesk_modern_test(test_wave3b_core tests/test_wave3b_core.cpp rustdesk_core_modern ${SODIUM_LIBRARY})
 cppdesk_modern_test(test_wave4a_server tests/test_wave4a_server.cpp rustdesk_core_modern)
+cppdesk_modern_test(test_client_server_e2e tests/test_client_server_e2e.cpp rustdesk_core_modern ${SODIUM_LIBRARY})
