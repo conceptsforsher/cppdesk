@@ -73,6 +73,7 @@ add_library(hbb_common_modern STATIC
     libs/hbb_common/src/crypto.cpp
     libs/hbb_common/src/log_throttle.cpp
     libs/hbb_common/src/rx_probe.cpp
+    libs/hbb_common/src/websocket.cpp
     ${PB_SRCS}
 )
 target_include_directories(hbb_common_modern
@@ -135,6 +136,8 @@ add_library(rustdesk_core_modern STATIC
     src/lan.cpp
     src/kcp_stream.cpp
     src/trusted_devices.cpp
+    src/whiteboard.cpp
+    src/hbbs_http.cpp
 )
 target_link_libraries(rustdesk_core_modern
     PUBLIC base_modern rustdesk_lang_modern
@@ -161,6 +164,7 @@ cppdesk_modern_test(test_tcp_modern tests/test_tcp_modern.cpp hbb_common_modern)
 cppdesk_modern_test(test_tls_stream_modern tests/test_tls_stream.cpp hbb_common_modern)
 cppdesk_modern_test(test_socket_client_modern tests/test_socket_client.cpp hbb_common_modern)
 cppdesk_modern_test(test_proxy_modern tests/test_proxy.cpp hbb_common_modern)
+cppdesk_modern_test(test_websocket_modern tests/test_websocket.cpp hbb_common_modern)
 cppdesk_modern_test(test_fs_security_modern tests/test_fs_security.cpp base_modern)
 cppdesk_modern_test(test_fs_listing_modern tests/test_fs_listing.cpp base_modern)
 cppdesk_modern_test(test_transfer_job_modern tests/test_transfer_job.cpp base_modern)
@@ -173,4 +177,5 @@ cppdesk_modern_test(test_custom_server_modern tests/test_custom_server.cpp rustd
 cppdesk_modern_test(test_core_utils_modern tests/test_core_utils.cpp rustdesk_core_modern)
 cppdesk_modern_test(test_updater_modern tests/test_updater.cpp rustdesk_core_modern ${SODIUM_LIBRARY})
 cppdesk_modern_test(test_trusted_devices_modern tests/test_trusted_devices.cpp rustdesk_core_modern)
+cppdesk_modern_test(test_whiteboard_http_modern tests/test_whiteboard_http.cpp rustdesk_core_modern)
 cppdesk_modern_test(test_modern_libs tests/test_modern_libs.cpp rustdesk_core_modern)

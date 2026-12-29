@@ -60,10 +60,11 @@ void test_authority_host_and_legacy_migration() {
 
     // In-memory encrypted backing store simulating Config2 trusted_devices_v2 + legacy store.
     std::string v2_blob;
-    const int64_t now = 1'700'000'000'000LL;
+    const int64_t now = hbb_common::get_time();
     const std::vector<uint8_t> hwid = {1, 2, 3, 4, 5, 6};
     const std::string legacy_plain =
-        R"([{"hwid":[1,2,3,4,5,6],"time":1699999000000,"id":"old-peer","name":"OldBox","platform":"Linux"}])";
+        R"([{"hwid":[1,2,3,4,5,6],"time":)" + std::to_string(now - 1000) +
+        R"(,"id":"old-peer","name":"OldBox","platform":"Linux"}])";
     std::string legacy_blob = hbb_common::encrypt_str_or_original(legacy_plain, "00", 1024);
 
     GrantsStore store(
