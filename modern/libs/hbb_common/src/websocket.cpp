@@ -1057,6 +1057,7 @@ void WsFrameCodec::feed(const uint8_t* data, size_t len, std::vector<WsMessage>&
                 fragment_buf_.clear();
                 in_fragment_ = false;
                 fragment_opcode_ = 0;
+                return;
             }
         } else if (hdr.opcode == kWsOpText || hdr.opcode == kWsOpBinary) {
             if (in_fragment_) {
@@ -1065,6 +1066,7 @@ void WsFrameCodec::feed(const uint8_t* data, size_t len, std::vector<WsMessage>&
             }
             if (hdr.fin) {
                 out_frames.push_back(WsMessage{hdr.opcode, std::move(payload)});
+                return;
             } else {
                 in_fragment_ = true;
                 fragment_opcode_ = hdr.opcode;
@@ -1378,6 +1380,21 @@ std::optional<std::vector<uint8_t>> WsFramedStream::next_impl(
 
     if (auto ready = drain_ready(); ready.has_value()) {
         return ready;
+    }
+    {
+        bool buffered_closed = false;
+        codec_.feed(nullptr, 0, ready_frames_, pending_control_replies_, buffered_closed);
+        for (const auto& reply : pending_control_replies_) {
+            send_control_reply(reply);
+        }
+        pending_control_replies_.clear();
+        if (auto ready = drain_ready(); ready.has_value()) {
+            return ready;
+        }
+        if (buffered_closed || codec_.closed()) {
+            peer_closed_ = true;
+            return std::nullopt;
+        }
     }
     if (peer_closed_ || fd_ < 0) {
         return std::nullopt;
