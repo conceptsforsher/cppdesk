@@ -364,8 +364,8 @@ void test_portable_extraction_and_meta() {
     const auto launch = build_execute_command("/tmp/acme.exe", {"--install"}, true,
                                               "/tmp/installer.exe", true);
     REQUIRE(launch.executable == "/tmp/acme.exe");
-    REQUIRE(launch.env[std::string(kAppnameRuntimeEnvKey)] == "installer.exe");
-    REQUIRE(launch.env[std::string(kSetForegroundWindowEnvKey)] == "1");
+    REQUIRE(launch.env.at(std::string(kAppnameRuntimeEnvKey)) == "installer.exe");
+    REQUIRE(launch.env.at(std::string(kSetForegroundWindowEnvKey)) == "1");
     REQUIRE(launch.null_stdio);
 
     // Splash UI gif frame cycling.
@@ -581,11 +581,11 @@ void test_remote_printer_setup_and_enumeration() {
 
     // Full install -> enumerate -> re-install -> uninstall lifecycle via InMemory backend.
     InMemoryPrinterBackend backend;
-    REQUIRE(!is_rd_printer_installed(backend, "RustDesk"));
+    REQUIRE(!is_printer_added(backend, get_printer_name("RustDesk")));
     REQUIRE(!is_port_exists(backend, get_port_name("RustDesk")));
 
     install_update_printer(backend, "RustDesk", inf_path);
-    REQUIRE(is_rd_printer_installed(backend, "RustDesk"));
+    REQUIRE(is_printer_added(backend, get_printer_name("RustDesk")));
     REQUIRE(is_port_exists(backend, get_port_name("RustDesk")));
     REQUIRE(get_printer_installed_on_port(backend, get_port_name("RustDesk")) ==
             std::optional<std::string>("RustDesk Printer"));
@@ -608,7 +608,7 @@ void test_remote_printer_setup_and_enumeration() {
 
     // Uninstall removes printer, driver, and port.
     uninstall_printer(backend, "RustDesk");
-    REQUIRE(!is_rd_printer_installed(backend, "RustDesk"));
+    REQUIRE(!is_printer_added(backend, get_printer_name("RustDesk")));
     REQUIRE(!is_port_exists(backend, get_port_name("RustDesk")));
     REQUIRE(backend.enum_local_printers().empty());
     REQUIRE(backend.enum_printer_drivers().empty());

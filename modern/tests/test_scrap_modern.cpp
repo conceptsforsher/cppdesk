@@ -147,8 +147,8 @@ void test_ffmpeg_and_linux_probes() {
     if (std::getenv("DISPLAY") != nullptr) {
         auto disp = scrap::Display::primary();
         REQUIRE(disp.width() > 0 && disp.height() > 0);
-        scrap::Capturer cap(std::move(disp));
-        auto frame = cap.frame();
+        scrap::Capturer cap(std::move(disp), false);
+        auto frame = cap.frame(50);
         REQUIRE(!frame.empty());
     }
 }
