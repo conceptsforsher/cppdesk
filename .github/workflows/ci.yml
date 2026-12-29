@@ -125,8 +125,8 @@ jobs:
       - name: Build
         run: |
           set -o pipefail
-          cmake --build build-modern --parallel 4 2>&1 | tee /tmp/modern-build.log || {
-            grep -E "error:|fatal error:|undefined reference|FAILED:|ld returned" /tmp/modern-build.log | head -n 30 | while IFS= read -r line; do echo "::error::$line"; done
+          cmake --build build-modern --parallel 4 -- -k 0 2>&1 | tee /tmp/modern-build.log || {
+            grep -E "error:|fatal error:|undefined reference|FAILED:|ld returned" /tmp/modern-build.log | head -n 80 | while IFS= read -r line; do echo "::error::$line"; done
             exit 1
           }
           ccache --show-stats

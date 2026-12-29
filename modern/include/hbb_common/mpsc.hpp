@@ -141,6 +141,15 @@ public:
         return true;
     }
 
+    // `tx.is_closed()`: true once the receiver is dropped or channel is empty.
+    bool is_closed() const {
+        if (!chan_) {
+            return true;
+        }
+        std::lock_guard<std::mutex> l(chan_->mutex);
+        return !chan_->receiver_alive;
+    }
+
 private:
     void acquire() {
         if (chan_) {
