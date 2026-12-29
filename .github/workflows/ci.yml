@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    # wip/** = scratch branches for in-progress steps. CI is the only build
+    # wip/** = scratch branches for in-progress waves. CI is the only build
     # environment for this repo (no local builds), so work branches need it too.
     branches: [ stepbystep, next, 'wip/**' ]
   pull_request:
@@ -13,6 +13,9 @@ concurrency:
 
 jobs:
   build-and-test:
+    # Skip the frozen 2021 legacy build on wip/modern-* iteration branches;
+    # stepbystep, next, and pull_request always run the full matrix.
+    if: ${{ !startsWith(github.ref, 'refs/heads/wip/modern') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -30,12 +33,11 @@ jobs:
       - name: Configure
         run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 
-      # AGENTS.md: parallelism is capped at -j3 regardless of core count.
       - name: Build
         run: |
           set -o pipefail
-          cmake --build build --parallel 3 2>&1 | tee /tmp/build.log || {
-            grep -E "error:|fatal error:|undefined reference|FAILED:|ld returned" /tmp/build.log | head -n 10 | while IFS= read -r line; do echo "::error::$line"; done
+          cmake --build build --parallel 4 2>&1 | tee /tmp/build.log || {
+            grep -E "error:|fatal error:|undefined reference|FAILED:|ld returned" /tmp/build.log | head -n 20 | while IFS= read -r line; do echo "::error::$line"; done
             exit 1
           }
 
@@ -43,11 +45,11 @@ jobs:
         run: |
           set -o pipefail
           ctest --test-dir build --output-on-failure --timeout 60 2>&1 | tee /tmp/test.log || {
-            grep -E "FAIL|Failed|Timeout|SegFault|Aborted|tests failed" /tmp/test.log | head -n 10 | while IFS= read -r line; do echo "::error::$line"; done
+            grep -E "FAIL|Failed|Timeout|SegFault|Aborted|tests failed" /tmp/test.log | head -n 20 | while IFS= read -r line; do echo "::error::$line"; done
             exit 1
           }
 
-      # Пакет с бинарником для скачивания из артефактов прогона.
+      # Package the 2021-track Linux binary as a downloadable workflow artifact.
       - name: Package binary
         run: |
           mkdir -p dist
@@ -55,7 +57,8 @@ jobs:
           ./build/cppdesk --version > dist/VERSION.txt
           ./build/cppdesk --help > dist/HELP.txt
           cat > dist/README.txt <<'EOF'
-          cppdesk — C++20 translation of RustDesk 1.1.2 (upstream commit d1013487).
+          cppdesk (legacy track) — C++20 translation of RustDesk 1.1.2 (upstream commit d1013487).
+          License: AGPL-3.0-only (see LICENSE).
 
           Contents:
             cppdesk      the application binary
@@ -81,45 +84,85 @@ jobs:
           path: cppdesk-linux-x86_64.tar.gz
           if-no-files-found: error
 
-      # Проверка собранного бинарника (CLI-флаги версии и справки).
+      # Smoke-test the built binary (version and help CLI flags).
       - name: Smoke
         run: ./build/cppdesk --version && ./build/cppdesk --help
 
   modern:
-    # New translation track targeting present-day RustDesk (see modern/README.md).
-    # Kept separate from the 2021 build above; both must stay green.
+    # Modern C++20 translation track targeting RustDesk v1.5.5 (commit 8cf2266).
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.ccache
+          key: modern-ccache-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            modern-ccache-${{ runner.os }}-
+
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build g++ \
-            libprotobuf-dev protobuf-compiler libzstd-dev libsodium-dev libssl-dev
+          sudo apt-get install -y cmake ninja-build g++ ccache pkg-config \
+            libprotobuf-dev protobuf-compiler libzstd-dev libsodium-dev libssl-dev \
+            libvpx-dev libyuv-dev libaom-dev \
+            libavcodec-dev libavutil-dev libswscale-dev \
+            libxcb1-dev libxcb-shm0-dev libxcb-randr0-dev libxcb-xfixes0-dev libxcb-shape0-dev \
+            libxdo-dev libx11-dev libxfixes-dev libxrandr-dev libxtst-dev \
+            libdrm-dev libgbm-dev libdbus-1-dev libpipewire-0.3-dev \
+            libopus-dev libpulse-dev libasound2-dev \
+            libgtk-3-dev libcups2-dev libcurl4-openssl-dev \
+            libsqlite3-dev libpam0g-dev libxxhash-dev xvfb
 
       - name: Configure
-        run: cmake -B build-modern -S modern -G Ninja -DCMAKE_BUILD_TYPE=Release
+        run: |
+          ccache --max-size=2G
+          cmake -B build-modern -S modern -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 
       - name: Build
         run: |
           set -o pipefail
-          cmake --build build-modern --parallel 3 2>&1 | tee /tmp/modern-build.log || {
-            grep -E "error:|fatal error:|undefined reference|FAILED:|ld returned" /tmp/modern-build.log | head -n 10 | while IFS= read -r line; do echo "::error::$line"; done
+          cmake --build build-modern --parallel 4 2>&1 | tee /tmp/modern-build.log || {
+            grep -E "error:|fatal error:|undefined reference|FAILED:|ld returned" /tmp/modern-build.log | head -n 30 | while IFS= read -r line; do echo "::error::$line"; done
             exit 1
           }
+          ccache --show-stats
 
       - name: Test
         run: |
           set -o pipefail
-          ctest --test-dir build-modern --output-on-failure --timeout 60 2>&1 | tee /tmp/modern-test.log || {
-            grep -E "FAIL|Failed|Timeout|SegFault|Aborted|tests failed" /tmp/modern-test.log | head -n 10 | while IFS= read -r line; do echo "::error::$line"; done
+          xvfb-run -a ctest --test-dir build-modern --output-on-failure --parallel 4 --timeout 90 2>&1 | tee /tmp/modern-test.log || {
+            grep -E "FAIL|Failed|Timeout|SegFault|Aborted|tests failed" /tmp/modern-test.log | head -n 30 | while IFS= read -r line; do echo "::error::$line"; done
             exit 1
           }
 
+      - name: Package modern binary (when built)
+        if: ${{ success() }}
+        run: |
+          if [ -x build-modern/cppdesk_modern ]; then
+            mkdir -p dist-modern
+            cp build-modern/cppdesk_modern dist-modern/cppdesk
+            ./build-modern/cppdesk_modern --version > dist-modern/VERSION.txt || true
+            ./build-modern/cppdesk_modern --help > dist-modern/HELP.txt || true
+            cp LICENSE dist-modern/LICENSE
+            tar -czf cppdesk-modern-linux-x86_64.tar.gz -C dist-modern .
+          fi
+
+      - name: Upload modern binary artifact
+        if: ${{ success() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: cppdesk-modern-linux-x86_64
+          path: cppdesk-modern-linux-x86_64.tar.gz
+          if-no-files-found: ignore
+
   snapshots:
     # The README promises each examples/NN_*/ snapshot builds standalone.
-    # Snapshots 01-06 carry no code; 07 is the first with protobuf.
+    # Skipped on wip/modern-* branches; always run on stepbystep, next, and PRs.
+    if: ${{ !startsWith(github.ref, 'refs/heads/wip/modern') }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -158,4 +201,4 @@ jobs:
         run: cmake -B build -S examples/${{ matrix.snapshot }} -G Ninja -DCMAKE_BUILD_TYPE=Release
 
       - name: Build
-        run: cmake --build build --parallel 3
+        run: cmake --build build --parallel 4

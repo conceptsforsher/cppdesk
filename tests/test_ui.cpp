@@ -1,5 +1,5 @@
-// test_ui.cpp — тесты UI-контроллера, ConnectionManager (_cm IPC + FS),
-// RemoteHandler + Remote::io_loop (VP9, курсор, чат, файлы) и GTK3+Cairo окон (step 22).
+// test_ui.cpp — tests for the UI controller, ConnectionManager (_cm IPC + FS),
+// RemoteHandler + Remote::io_loop (VP9, cursor, chat, files), and GTK3+Cairo windows (step 22).
 #include <rustdesk/client.hpp>
 #include <rustdesk/common.hpp>
 #include <rustdesk/gtk_ui.hpp>
@@ -91,7 +91,7 @@ struct TempHome {
     }
 };
 
-// --- 1. Тест контроллера UI (src/ui/ui.cpp) -----------------------------------
+// --- 1. UI controller test (src/ui/ui.cpp) ------------------------------------
 
 void test_ui_controller() {
     auto childs = std::make_shared<rustdesk::ui::ChildsState>();
@@ -126,7 +126,7 @@ void test_ui_controller() {
         rustdesk::software_update_url().clear();
     }
 
-    // Проверка флага обновления списка сессий.
+    // Verify the session list refresh flag.
     REQUIRE(!ui.recent_sessions_updated());
     {
         std::lock_guard<std::mutex> lock(childs->mutex);
@@ -135,7 +135,7 @@ void test_ui_controller() {
     REQUIRE(ui.recent_sessions_updated());
     REQUIRE(!ui.recent_sessions_updated());
 
-    // Проверка чтения и удаления недавних сессий.
+    // Verify reading and removing recent sessions.
     hbb_common::PeerConfig pcfg;
     pcfg.info.username = "alice";
     pcfg.info.hostname = "laptop";
@@ -162,7 +162,7 @@ void test_ui_controller() {
     }
 }
 
-// --- 2. Тест ConnectionManager (_cm IPC + чат + права + FS) -------------------
+// --- 2. ConnectionManager test (_cm IPC + chat + permissions + FS) ------------
 
 class MockCmView : public rustdesk::ui::CmView {
 public:
@@ -225,7 +225,7 @@ void test_cm_ipc_end_to_end(const fs::path& workdir) {
     const std::string postfix = "_cm_test_" + std::to_string(static_cast<long>(::getpid()));
     cm->start_background(postfix, false);
 
-    // Подключаемся к _cm IPC слушателю.
+    // Connect to the _cm IPC listener.
     std::optional<rustdesk::ipc::Connection> conn;
     for (int i = 0; i < 40; ++i) {
         try {
@@ -237,7 +237,7 @@ void test_cm_ipc_end_to_end(const fs::path& workdir) {
     }
     REQUIRE(conn.has_value());
 
-    // 1. Вход клиента (Login) -> add_connection.
+    // 1. Client login (Login) -> add_connection.
     rustdesk::ipc::Data::Login login{};
     login.id = 42;
     login.is_file_transfer = false;
@@ -259,7 +259,7 @@ void test_cm_ipc_end_to_end(const fs::path& workdir) {
         REQUIRE(view->last_audio == false);
     }
 
-    // 2. Входящий чат и ClickTime от сервера -> CmView.
+    // 2. Incoming chat and ClickTime from the server -> CmView.
     conn->send(rustdesk::ipc::Data::ChatMessage{"hi from server"});
     conn->send(rustdesk::ipc::Data::ClickTime{1234567});
     {
@@ -269,7 +269,7 @@ void test_cm_ipc_end_to_end(const fs::path& workdir) {
                                                view->last_click == 1234567; }));
     }
 
-    // 3. Исходящие команды от ConnectionManager к серверу.
+    // 3. Outgoing commands from ConnectionManager to the server.
     cm->authorize(42);
     cm->switch_permission(42, "audio", true);
     cm->send_msg(42, "hello from cm");
@@ -284,7 +284,7 @@ void test_cm_ipc_end_to_end(const fs::path& workdir) {
     REQUIRE(d3 && d3->is<rustdesk::ipc::Data::ChatMessage>());
     REQUIRE(d3->get_if<rustdesk::ipc::Data::ChatMessage>()->text == "hello from cm");
 
-    // 4. Файловые операции через IPC::FS (CreateDir, NewWrite/WriteBlock/WriteDone, ReadDir, Remove).
+    // 4. File operations via IPC::FS (CreateDir, NewWrite/WriteBlock/WriteDone, ReadDir, Remove).
     const fs::path sub = workdir / "cm_fs_sub";
     auto recv_proto = [&]() -> hbb::Message {
         auto d = conn->next_timeout(2000);
@@ -345,7 +345,7 @@ void test_cm_ipc_end_to_end(const fs::path& workdir) {
         REQUIRE(!fs::exists(sub));
     }
 
-    // 5. Закрытие соединения -> Close и remove_connection.
+    // 5. Connection close -> Close and remove_connection.
     cm->close(42);
     auto d_close = conn->next_timeout(2000);
     REQUIRE(d_close && d_close->is<rustdesk::ipc::Data::Close>());
@@ -358,7 +358,7 @@ void test_cm_ipc_end_to_end(const fs::path& workdir) {
     cm->stop();
 }
 
-// --- 3. Сквозной тест RemoteHandler + Remote::io_loop -------------------------
+// --- 3. End-to-end test of RemoteHandler + Remote::io_loop --------------------
 
 class MockRemoteView : public rustdesk::ui::RemoteView {
 public:
@@ -487,7 +487,7 @@ void test_remote_io_loop_end_to_end(const fs::path& workdir) {
     auto view = std::make_shared<MockRemoteView>();
     auto handler = rustdesk::ui::RemoteHandler::create("--connect", "555666777", {}, view);
 
-    // Тестируем базовые вспомогательные методы RemoteHandler.
+    // Test the basic helper methods of RemoteHandler.
     REQUIRE(!handler->is_file_transfer());
     REQUIRE(!handler->is_port_forward());
     REQUIRE(handler->get_char("VK_A", 0) == "a");
@@ -495,7 +495,7 @@ void test_remote_io_loop_end_to_end(const fs::path& workdir) {
     const auto rsz = handler->get_size();
     REQUIRE(rsz[2] == 1280 && rsz[3] == 720);
 
-    // Поднимаем loopback TCP-соединение.
+    // Set up a loopback TCP connection.
     auto bind_addr = hbb_common::parse_socket_addr("127.0.0.1:0");
     REQUIRE(bind_addr.has_value());
     auto listener = hbb_common::TcpListener::bind(*bind_addr, true);
@@ -503,7 +503,7 @@ void test_remote_io_loop_end_to_end(const fs::path& workdir) {
     auto listen_addr = listener->local_addr();
     REQUIRE(listen_addr.has_value());
 
-    // Локальный файл для теста send_files (read_jobs -> handle_read_jobs).
+    // Local file for the send_files test (read_jobs -> handle_read_jobs).
     const fs::path upload_file = workdir / "upload_sample.txt";
     {
         std::ofstream f(upload_file, std::ios::binary);
@@ -515,8 +515,8 @@ void test_remote_io_loop_end_to_end(const fs::path& workdir) {
         auto srv = listener->accept(3000);
         if (!srv) return;
 
-        // 1. Отправляем Hash и ждём сначала пустой LoginRequest (click-to-accept),
-        //    затем LoginRequest с хэшированным паролем после handler->login().
+        // 1. Send Hash and wait for an empty LoginRequest first (click-to-accept),
+        //    then LoginRequest with the hashed password after handler->login().
         {
             hbb::Message m;
             m.mutable_hash()->set_salt("s1");
@@ -539,7 +539,7 @@ void test_remote_io_loop_end_to_end(const fs::path& workdir) {
         }
         if (!got_authed_login) return;
 
-        // 2. Отправляем PeerInfo с 64x64 дисплеем.
+        // 2. Send PeerInfo with a 64x64 display.
         {
             hbb::Message m;
             auto* pi = m.mutable_login_response()->mutable_peer_info();
@@ -555,7 +555,7 @@ void test_remote_io_loop_end_to_end(const fs::path& workdir) {
             srv->send(m);
         }
 
-        // 3. Отправляем реальный VP9-кадр 64x64.
+        // 3. Send a real 64x64 VP9 frame.
         {
             constexpr size_t kW = 64, kH = 64;
             std::vector<uint8_t> bgra(kW * kH * 4);
@@ -591,7 +591,7 @@ void test_remote_io_loop_end_to_end(const fs::path& workdir) {
             srv->send(m);
         }
 
-        // 4. Курсор + позиция + чат + права + смена дисплея + TestDelay.
+        // 4. Cursor + position + chat + permissions + display switch + TestDelay.
         {
             hbb::Message m;
             auto* cd = m.mutable_cursor_data();
@@ -639,7 +639,7 @@ void test_remote_io_loop_end_to_end(const fs::path& workdir) {
             srv->send(m);
         }
 
-        // 5. Собираем клиентские сообщения: TestDelay, Chat, Mouse, Key, ReadDir, Receive, Block.
+        // 5. Collect client messages: TestDelay, Chat, Mouse, Key, ReadDir, Receive, Block.
         bool got_delay = false, got_chat = false, got_mouse = false, got_key = false;
         bool got_readdir = false, got_recv = false, got_block = false;
         const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
@@ -683,7 +683,7 @@ void test_remote_io_loop_end_to_end(const fs::path& workdir) {
         handler->run_with_stream(std::move(*client_stream), true, false);
     });
 
-    // Ждём запрос пароля и логинимся.
+    // Wait for the password prompt and log in.
     {
         std::unique_lock<std::mutex> l(view->mu);
         REQUIRE(view->cv.wait_for(l, std::chrono::seconds(3),
@@ -691,7 +691,7 @@ void test_remote_io_loop_end_to_end(const fs::path& workdir) {
     }
     handler->login("secret123", false);
 
-    // Ждём PeerInfo, VP9-кадр, курсор, чат, права и смену дисплея.
+    // Wait for PeerInfo, VP9 frame, cursor, chat, permissions, and display switch.
     {
         std::unique_lock<std::mutex> l(view->mu);
         REQUIRE(view->cv.wait_for(l, std::chrono::seconds(5), [&] {
@@ -708,7 +708,7 @@ void test_remote_io_loop_end_to_end(const fs::path& workdir) {
         REQUIRE(view->kb_perm_val == false);
     }
 
-    // Отправляем клиентские действия и загрузку файла.
+    // Send client actions and file upload.
     handler->send_chat("pong from client");
     handler->send_mouse(0, 10, 20, false, false, false, false);
     handler->key_down_or_up(1, "VK_A", 'a', false, false, false, false, false);
@@ -721,7 +721,7 @@ void test_remote_io_loop_end_to_end(const fs::path& workdir) {
     REQUIRE(server_ok.load());
 }
 
-// --- 4. Тест маппинга клавиш GDK -> KEY_MAP -----------------------------------
+// --- 4. GDK -> KEY_MAP key mapping test ---------------------------------------
 
 void test_gdk_keyval_mapping() {
 #if defined(__linux__)
@@ -743,7 +743,7 @@ void test_gdk_keyval_mapping() {
 #endif
 }
 
-// --- 5. Живой smoke-тест GTK3 + Cairo окон под Xvfb ---------------------------
+// --- 5. Live smoke test of GTK3 + Cairo windows under Xvfb --------------------
 
 void test_xvfb_gtk_windows() {
 #if defined(__linux__)

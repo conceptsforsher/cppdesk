@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
-# libs/magnum-opus — C++20 перевод libs/magnum-opus из rustdesk/rustdesk@d1013487
-# поверх системной библиотеки libopus.
+# libs/magnum-opus — C++20 port of libs/magnum-opus from rustdesk/rustdesk@d1013487
+# built on top of the system libopus library.
 
 find_path(OPUS_INCLUDE_DIR NAMES opus/opus.h)
 find_library(OPUS_LIBRARY NAMES opus)

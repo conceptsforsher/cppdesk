@@ -1,4 +1,4 @@
-// quartz.cpp — перевод libs/scrap/src/quartz/*.rs для macOS (CoreGraphics).
+// quartz.cpp — port of libs/scrap/src/quartz/*.rs for macOS (CoreGraphics).
 #ifdef __APPLE__
 
 #include <scrap/scrap.hpp>

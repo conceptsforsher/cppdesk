@@ -1,12 +1,12 @@
-// gtk_ui.cpp — нативный графический интерфейс GTK3 + Cairo (замена Sciter, step 22).
+// gtk_ui.cpp — native GTK3 + Cairo graphical interface (Sciter replacement, step 22).
 //
-// Реализует все четыре окна RustDesk:
-// - Главное окно (ID, пароль, статус сети, подключение, недавние сессии, настройки)
-// - Менеджер подключений (--cm: входящие клиенты, принятие/отклонение, права, чат)
-// - Окно удалённого сеанса (--connect / --file-transfer / --port-forward / --rdp):
-//   видеохолст Cairo RGB32, ввод мыши/клавиатуры, кастомный курсор, панель инструментов,
-//   переключение дисплеев, качество, чат, двухпанельный файловый менеджер, проброс портов
-// - Окно установки (--install)
+// Implements all four RustDesk windows:
+// - Main window (ID, password, network status, connect, recent sessions, settings)
+// - Connection manager (--cm: incoming clients, accept/reject, permissions, chat)
+// - Remote session window (--connect / --file-transfer / --port-forward / --rdp):
+//   Cairo RGB32 video canvas, mouse/keyboard input, custom cursor, toolbar,
+//   display switching, quality, chat, two-pane file manager, port forwarding
+// - Installation window (--install)
 #include <rustdesk/gtk_ui.hpp>
 
 #if defined(__linux__)
@@ -51,7 +51,7 @@ bool ensure_gtk_init() {
     return gtk_init_check(nullptr, nullptr) != FALSE;
 }
 
-// --- Главное окно (index.html parity) -----------------------------------------
+// --- Main window (index.html parity) ------------------------------------------
 
 struct MainWindowCtx {
     std::unique_ptr<UI> ui;
@@ -218,7 +218,7 @@ GtkWidget* build_main_window_widget(MainWindowCtx* ctx) {
     gtk_container_set_border_width(GTK_CONTAINER(root), 14);
     gtk_container_add(GTK_CONTAINER(win), root);
 
-    // Верхняя панель: слева «Ваш рабочий стол», справа «Удалённый рабочий стол».
+    // Top bar: "Your Desktop" on the left, "Remote Desktop" on the right.
     GtkWidget* top = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 16);
     gtk_box_pack_start(GTK_BOX(root), top, FALSE, FALSE, 0);
 
@@ -261,7 +261,7 @@ GtkWidget* build_main_window_widget(MainWindowCtx* ctx) {
         ctx);
     gtk_box_pack_start(GTK_BOX(left_box), btn_settings, FALSE, FALSE, 0);
 
-    // Правая панель: подключение к удалённому ID.
+    // Right panel: connect to a remote ID.
     GtkWidget* right_frame = gtk_frame_new("Control Remote Desktop");
     GtkWidget* right_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
     gtk_container_set_border_width(GTK_CONTAINER(right_box), 10);
@@ -297,14 +297,14 @@ GtkWidget* build_main_window_widget(MainWindowCtx* ctx) {
     add_launch_btn("TCP Tunnel", "port-forward");
     gtk_box_pack_start(GTK_BOX(right_box), act_row, FALSE, FALSE, 0);
 
-    // Предупреждение о Wayland/ошибках дисплея (если есть).
+    // Wayland/display error warning (if any).
     const std::string err = ctx->ui->get_error();
     if (!err.empty()) {
         ctx->error_label = gtk_label_new(err.c_str());
         gtk_box_pack_start(GTK_BOX(root), ctx->error_label, FALSE, FALSE, 0);
     }
 
-    // Недавние сессии.
+    // Recent sessions.
     GtkWidget* rec_frame = gtk_frame_new("Recent Sessions");
     GtkWidget* scroll = gtk_scrolled_window_new(nullptr, nullptr);
     gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll), GTK_POLICY_AUTOMATIC,
@@ -314,7 +314,7 @@ GtkWidget* build_main_window_widget(MainWindowCtx* ctx) {
     gtk_container_add(GTK_CONTAINER(rec_frame), scroll);
     gtk_box_pack_start(GTK_BOX(root), rec_frame, TRUE, TRUE, 0);
 
-    // Строка статуса внизу.
+    // Status bar at the bottom.
     ctx->status_label = gtk_label_new("Starting...");
     gtk_label_set_xalign(GTK_LABEL(ctx->status_label), 0.0f);
     gtk_box_pack_end(GTK_BOX(root), ctx->status_label, FALSE, FALSE, 0);
@@ -324,7 +324,7 @@ GtkWidget* build_main_window_widget(MainWindowCtx* ctx) {
     return win;
 }
 
-// --- Окно менеджера подключений (cm.html parity) ------------------------------
+// --- Connection manager window (cm.html parity) -------------------------------
 
 class GtkCmView : public CmView, public std::enable_shared_from_this<GtkCmView> {
 public:
@@ -361,7 +361,7 @@ public:
             if (!port_forward.empty()) info += " [Tunnel " + port_forward + "]";
             gtk_box_pack_start(GTK_BOX(page), gtk_label_new(info.c_str()), FALSE, FALSE, 0);
 
-            // Чекбоксы разрешений
+            // Permission checkboxes
             GtkWidget* perms = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
             auto add_perm = [&](const char* label, const char* key, bool init) {
                 GtkWidget* chk = gtk_check_button_new_with_label(label);
@@ -389,7 +389,7 @@ public:
             add_perm("Audio", "audio", audio);
             gtk_box_pack_start(GTK_BOX(page), perms, FALSE, FALSE, 0);
 
-            // Кнопки Accept / Dismiss
+            // Accept / Dismiss buttons
             GtkWidget* btns = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
             if (!authorized) {
                 GtkWidget* acc = gtk_button_new_with_label("Accept");
@@ -419,7 +419,7 @@ public:
             gtk_box_pack_start(GTK_BOX(btns), dis, FALSE, FALSE, 0);
             gtk_box_pack_start(GTK_BOX(page), btns, FALSE, FALSE, 0);
 
-            // Панель чата
+            // Chat panel
             GtkWidget* tv = gtk_text_view_new();
             gtk_text_view_set_editable(GTK_TEXT_VIEW(tv), FALSE);
             GtkWidget* sc = gtk_scrolled_window_new(nullptr, nullptr);
@@ -504,7 +504,7 @@ private:
     std::unordered_map<int32_t, std::pair<GtkWidget*, GtkWidget*>> pages_;
 };
 
-// --- Окно удалённого рабочего стола / файлов / туннелей (remote.html parity) --
+// --- Remote desktop / files / tunnel window (remote.html parity) --------------
 
 class GtkRemoteView : public RemoteView, public std::enable_shared_from_this<GtkRemoteView> {
 public:
@@ -566,7 +566,7 @@ public:
         cairo_surface_destroy(surf);
     }
 
-    // --- RemoteView callbacks (вызываются из сетевого потока) -----------------
+    // --- RemoteView callbacks (invoked from the network thread) -----------------
 
     void set_connection_type(bool secured, bool direct) override {
         auto weak = weak_from_this();
@@ -881,7 +881,7 @@ private:
         GtkWidget* paned = gtk_paned_new(GTK_ORIENTATION_HORIZONTAL);
         gtk_box_pack_start(GTK_BOX(root), paned, TRUE, TRUE, 0);
 
-        // Левая панель (локальные файлы)
+        // Left pane (local files)
         GtkWidget* left = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
         GtkWidget* local_path = gtk_entry_new();
         gtk_entry_set_text(GTK_ENTRY(local_path), handler_->get_home_dir().c_str());
@@ -906,7 +906,7 @@ private:
         gtk_box_pack_start(GTK_BOX(left), lsc, TRUE, TRUE, 0);
         gtk_paned_add1(GTK_PANED(paned), left);
 
-        // Правая панель (удалённые файлы)
+        // Right pane (remote files)
         GtkWidget* right = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
         remote_path_entry_ = gtk_entry_new();
         gtk_box_pack_start(GTK_BOX(right), remote_path_entry_, FALSE, FALSE, 0);
@@ -1139,7 +1139,7 @@ bool smoke_test_gtk_windows() {
         }
     };
 
-    // 1. Главное окно
+    // 1. Main window
     {
         MainWindowCtx ctx;
         ctx.ui = std::make_unique<UI>(std::make_shared<ChildsState>(), false);
@@ -1150,7 +1150,7 @@ bool smoke_test_gtk_windows() {
         pump();
     }
 
-    // 2. Менеджер подключений
+    // 2. Connection manager
     {
         auto cm = ConnectionManager::create();
         auto view = std::make_shared<GtkCmView>(cm);
@@ -1168,7 +1168,7 @@ bool smoke_test_gtk_windows() {
         pump();
     }
 
-    // 3. Окно удалённого сеанса + Cairo-кадр + курсор
+    // 3. Remote session window + Cairo frame + cursor
     {
         auto handler = RemoteHandler::create("--connect", "123456789");
         auto view = std::make_shared<GtkRemoteView>(handler);

@@ -1,4 +1,4 @@
-// port_forward.cpp — реализация src/port_forward.rs (см. port_forward.hpp).
+// port_forward.cpp — implementation of src/port_forward.rs (see port_forward.hpp).
 #include <rustdesk/port_forward.hpp>
 
 #include <rustdesk/process.hpp>
@@ -23,9 +23,9 @@ namespace {
 
 using Clock = std::chrono::steady_clock;
 
-// Подключение к удаленному пиру и обмен логином до получения PeerInfo.
-// Любые байты, пришедшие от локального клиента forward во время рукопожатия,
-// буферизуются и отправляются сразу после stream.set_raw().
+// Connect to the remote peer and exchange login messages until PeerInfo is received.
+// Any bytes arriving from the local forward client during the handshake
+// are buffered and sent immediately after stream.set_raw().
 std::optional<hbb_common::TcpFramedStream> connect_and_login(
     const std::string& id, hbb_common::mpsc::UnboundedReceiver<Data>& ui_receiver,
     Interface& interface, hbb_common::TcpFramedStream& forward, const Connector& connector) {
@@ -35,7 +35,7 @@ std::optional<hbb_common::TcpFramedStream> connect_and_login(
     auto deadline = Clock::now() + std::chrono::milliseconds(hbb_common::kConnectTimeoutMs);
 
     while (true) {
-        // Сначала дренируем уже готовые данные в каналах и буферах сокетов.
+        // First drain already available data from channels and socket buffers.
         ui_receiver.clear_wake();
         while (auto d = ui_receiver.try_recv()) {
             if (auto* login = std::get_if<DataLogin>(&*d)) {
@@ -43,7 +43,7 @@ std::optional<hbb_common::TcpFramedStream> connect_and_login(
             }
         }
 
-        // Проверяем входящие raw-байты от локального клиента.
+        // Check incoming raw bytes from the local client.
         while (auto bytes = forward.try_next()) {
             buffer.insert(buffer.end(), bytes->begin(), bytes->end());
         }
@@ -51,7 +51,7 @@ std::optional<hbb_common::TcpFramedStream> connect_and_login(
             return std::nullopt;
         }
 
-        // Проверяем входящие protobuf-фреймы от удаленного пира.
+        // Check incoming protobuf frames from the remote peer.
         bool logged_in = false;
         while (auto bytes = stream.try_next()) {
             deadline = Clock::now() + std::chrono::milliseconds(hbb_common::kConnectTimeoutMs);
@@ -132,7 +132,7 @@ void run_forward(hbb_common::TcpFramedStream forward, hbb_common::TcpFramedStrea
     stream.set_raw();
 
     while (true) {
-        // Сначала дренируем возможные байты, уже лежащие в rbuf_ после смены режима.
+        // First drain any bytes already buffered in rbuf_ after the mode switch.
         while (auto bytes = forward.try_next()) {
             if (!bytes->empty()) {
                 stream.send_bytes(*bytes);

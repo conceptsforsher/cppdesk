@@ -1,5 +1,5 @@
-// enigo.hpp — перевод libs/enigo/src/{lib,dsl,linux,win,macos}.rs
-// (step 18, часть 15 d1013487).
+// enigo.hpp — port of libs/enigo/src/{lib,dsl,linux,win,macos}.rs
+// (step 18, part 15 of d1013487).
 #pragma once
 
 #include <cstdint>
@@ -116,7 +116,7 @@ struct Key {
     bool operator!=(const Key& o) const { return !(*this == o); }
 };
 
-// Интерфейс ввода мыши и клавиатуры (MouseControllable + KeyboardControllable).
+// Mouse and keyboard input interface (MouseControllable + KeyboardControllable).
 class Enigo {
 public:
     Enigo();
@@ -130,7 +130,7 @@ public:
     uint64_t delay() const { return delay_; }
     void set_delay(uint64_t delay_us) { delay_ = delay_us; }
 
-    // Повторное подключение к дисплею, если при создании DISPLAY еще не был задан.
+    // Reconnect to the display if DISPLAY was not set during creation.
     bool ensure_connected();
     bool is_connected() const;
 
@@ -151,17 +151,17 @@ public:
     void key_click(Key key);
     void key_sequence_parse(const std::string& sequence);
 
-    // macOS совместимость (флаги модификаторов для CGEvent).
+    // macOS compatibility (modifier flags for CGEvent).
     void reset_flag();
     void add_flag(Key key);
 
 private:
-    const void* handle_ = nullptr;  // xdo_t* на Linux
-    uint64_t delay_ = 12000;        // DEFAULT_DELAY (микросекунды, Linux)
+    const void* handle_ = nullptr;  // xdo_t* on Linux
+    uint64_t delay_ = 12000;        // DEFAULT_DELAY (microseconds, Linux)
     uint64_t flags_ = 0;            // CGEventFlags (macOS)
 };
 
-// --- DSL-парсер (libs/enigo/src/dsl.rs) ---------------------------------------
+// --- DSL parser (libs/enigo/src/dsl.rs) ----------------------------------------
 
 namespace dsl {
 

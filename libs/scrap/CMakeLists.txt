@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.20)
 
-# libs/scrap — C++20 перевод libs/scrap из rustdesk/rustdesk@d1013487
-# (захват экрана X11/DXGI/Quartz, кодирование/декодирование VP8/VP9 через libvpx,
-# преобразование цветов BGRA/NV12/I420/RGB через libyuv с чистым C++-фоллбеком).
+# libs/scrap — C++20 port of libs/scrap from rustdesk/rustdesk@d1013487
+# (screen capture for X11/DXGI/Quartz, VP8/VP9 encoding/decoding via libvpx,
+# BGRA/NV12/I420/RGB color conversion via libyuv with a pure C++ fallback).
 
 find_path(VPX_INCLUDE_DIR NAMES vpx/vpx_encoder.h)
 find_library(VPX_LIBRARY NAMES vpx)

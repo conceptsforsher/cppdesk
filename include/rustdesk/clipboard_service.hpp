@@ -1,4 +1,4 @@
-// clipboard_service.hpp — полный перевод src/server/clipboard_service.rs (step 20).
+// clipboard_service.hpp — full translation of src/server/clipboard_service.rs (step 20).
 #pragma once
 
 #include <rustdesk/common.hpp>

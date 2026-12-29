@@ -1,4 +1,4 @@
-// test_scrap.cpp — тесты для libs/scrap, video_service::run и client::VideoHandler (step 17).
+// test_scrap.cpp — tests for libs/scrap, video_service::run, and client::VideoHandler (step 17).
 #include <rustdesk/client.hpp>
 #include <rustdesk/connection.hpp>
 #include <rustdesk/video_service.hpp>
@@ -81,31 +81,31 @@ void test_color_conversions() {
     scrap::i420_to_rgb(w, h, i420.data(), rgb);
     REQUIRE(rgb.size() == w * h * 3);
 
-    // Проверяем верхний левый квадрант (красный: R >> G, B).
+    // Verify the top-left quadrant (red: R >> G, B).
     const size_t tl = (8 * w + 8) * 3;
     REQUIRE(rgb[tl + 0] > 180);
     REQUIRE(rgb[tl + 1] < 80);
     REQUIRE(rgb[tl + 2] < 80);
 
-    // Проверяем нижний левый квадрант (синий: B >> R, G).
+    // Verify the bottom-left quadrant (blue: B >> R, G).
     const size_t bl = (48 * w + 8) * 3;
     REQUIRE(rgb[bl + 0] < 80);
     REQUIRE(rgb[bl + 1] < 80);
     REQUIRE(rgb[bl + 2] > 180);
 
-    // Проверяем зеркалирование и поворот на 180 градусов.
+    // Verify mirroring and 180-degree rotation.
     std::vector<uint8_t> mirrored(w * h * 4, 0);
     std::vector<uint8_t> rotated(w * h * 4, 0);
     scrap::argb_mirror(bgra.data(), static_cast<int>(w * 4), mirrored.data(),
                        static_cast<int>(w * 4), static_cast<int>(w), static_cast<int>(h));
-    // После зеркалирования верхний левый угол стал зеленым.
+    // After mirroring, the top-left corner became green.
     const size_t m_tl = (8 * w + 8) * 4;
     REQUIRE(mirrored[m_tl + 1] > 180);
     REQUIRE(mirrored[m_tl + 2] < 80);
 
     scrap::argb_rotate(mirrored.data(), static_cast<int>(w * 4), rotated.data(),
                        static_cast<int>(w * 4), static_cast<int>(w), static_cast<int>(h), 180);
-    // Зеркалирование + поворот 180 = вертикальное отражение (верхний левый стал синим).
+    // Mirror + 180 rotation = vertical flip (top-left became blue).
     const size_t r_tl = (8 * w + 8) * 4;
     REQUIRE(rotated[r_tl + 0] > 180);
     REQUIRE(rotated[r_tl + 2] < 80);
@@ -138,7 +138,7 @@ void test_vpx_encode_decode_and_video_handler() {
     REQUIRE(frames.front().key);
     REQUIRE(!frames.front().data.empty());
 
-    // Декодируем напрямую через scrap::Decoder.
+    // Decode directly through scrap::Decoder.
     scrap::Decoder dec(scrap::VideoCodecId::VP9, 1);
     const auto decoded_bgra = dec.decode2rgb(frames.front().data, true);
     REQUIRE(decoded_bgra.size() == w * h * 4);
@@ -146,7 +146,7 @@ void test_vpx_encode_decode_and_video_handler() {
     REQUIRE(decoded_bgra[tl + 2] > 160);  // R
     REQUIRE(decoded_bgra[tl + 0] < 90);   // B
 
-    // Декодируем через client::VideoHandler + protobuf VP9s.
+    // Decode through client::VideoHandler + protobuf VP9s.
     hbb::VP9s vp9s;
     for (const auto& f : frames) {
         auto* p = vp9s.add_frames();
@@ -161,7 +161,7 @@ void test_vpx_encode_decode_and_video_handler() {
     REQUIRE(vh.rgb().size() == w * h * 4);
     REQUIRE(vh.rgb()[tl + 2] > 160);
 
-    // reset() пересоздает декодер и снова корректно декодирует ключевой кадр.
+    // reset() recreates the decoder and decodes the keyframe correctly again.
     vh.reset();
     REQUIRE(vh.handle_vp9s(vp9s));
     REQUIRE(vh.width() == w);
@@ -190,7 +190,7 @@ void test_headless_display_refused() {
 
 void test_xvfb_live_capture_and_video_service() {
 #if defined(__linux__)
-    // Запускаем Xvfb на свободном дисплее, если Xvfb установлен (в CI он есть).
+    // Start Xvfb on a free display if Xvfb is installed (it is present in CI).
     const char* disp = ":97";
     pid_t xvfb_pid = ::fork();
     if (xvfb_pid == 0) {
@@ -213,7 +213,7 @@ void test_xvfb_live_capture_and_video_service() {
 
     ::setenv("DISPLAY", disp, 1);
 
-    // Ждем до 3 секунд, пока Xvfb начнет принимать XCB-подключения.
+    // Wait up to 3 seconds for Xvfb to start accepting XCB connections.
     bool ready = false;
     for (int i = 0; i < 60; ++i) {
         int status = 0;
@@ -234,14 +234,14 @@ void test_xvfb_live_capture_and_video_service() {
     }
     REQUIRE(ready);
 
-    // 1. Проверяем Display::all() и Display::primary().
+    // 1. Verify Display::all() and Display::primary().
     auto all = scrap::Display::all();
     REQUIRE(all.size() >= 1);
     auto primary = scrap::Display::primary();
     REQUIRE(primary.width() == 320);
     REQUIRE(primary.height() == 240);
 
-    // 2. Проверяем реальный X11-захват в BGRA и I420.
+    // 2. Verify real X11 capture in BGRA and I420.
     {
         scrap::Capturer cap_bgra(primary, false);
         const auto fv = cap_bgra.frame(100);
@@ -253,7 +253,7 @@ void test_xvfb_live_capture_and_video_service() {
         REQUIRE(2 * fv.size >= 3 * 320 * 240);
     }
 
-    // 3. Проверяем полный конвейер video_service::create() -> ConnQueue -> VideoHandler!
+    // 3. Verify the full pipeline video_service::create() -> ConnQueue -> VideoHandler!
     auto [cur_idx, infos] = rustdesk::video_service::get_displays();
     REQUIRE(infos.size() >= 1);
     REQUIRE(cur_idx < infos.size());

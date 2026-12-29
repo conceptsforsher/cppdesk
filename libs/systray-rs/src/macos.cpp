@@ -1,4 +1,4 @@
-// macos.cpp — заглушка macOS для libs/systray-rs (1:1 с api/cocoa/mod.rs).
+// macos.cpp — macOS stub for libs/systray-rs (1:1 with api/cocoa/mod.rs).
 #include <systray/systray.hpp>
 
 #if defined(__APPLE__)

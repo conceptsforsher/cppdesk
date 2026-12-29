@@ -1,4 +1,4 @@
-// systray.cpp — общая логика Application и EventQueue (libs/systray-rs/src/lib.rs).
+// systray.cpp — shared logic for Application and EventQueue (libs/systray-rs/src/lib.rs).
 #include <systray/systray.hpp>
 
 #include <utility>

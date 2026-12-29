@@ -1,4 +1,4 @@
-// opus.hpp — C++20 перевод libs/magnum-opus/src/lib.rs (высокоуровневая обёртка над libopus).
+// opus.hpp — C++20 port of libs/magnum-opus/src/lib.rs (high-level wrapper over libopus).
 #pragma once
 
 #include <array>
@@ -15,20 +15,20 @@ struct OpusRepacketizer;
 
 namespace magnum_opus {
 
-// Возможные режимы кодирования.
+// Supported encoding modes.
 enum class Application : int {
     Voip = 2048,
     Audio = 2049,
     LowDelay = 2051,
 };
 
-// Количество каналов.
+// Channel count.
 enum class Channels : int {
     Mono = 1,
     Stereo = 2,
 };
 
-// Полоса пропускания сигнала.
+// Signal bandwidth.
 enum class Bandwidth : int {
     Auto = -1000,
     Narrowband = 1101,
@@ -38,7 +38,7 @@ enum class Bandwidth : int {
     Fullband = 1105,
 };
 
-// Коды ошибок libopus.
+// libopus error codes.
 enum class ErrorCode : int {
     BadArg = -1,
     BufferTooSmall = -2,
@@ -52,7 +52,7 @@ enum class ErrorCode : int {
 
 const char* error_description(ErrorCode code);
 
-// Настройка битрейта.
+// Bitrate configuration.
 struct Bitrate {
     enum class Kind { Bits, Max, Auto } kind = Kind::Auto;
     int32_t bits = 0;
@@ -67,7 +67,7 @@ struct Bitrate {
     bool operator!=(const Bitrate& o) const { return !(*this == o); }
 };
 
-// Ошибка Opus с именем функции и кодом.
+// Opus error carrying the function name and error code.
 class Error : public std::runtime_error {
 public:
     Error(const char* function, ErrorCode code);
@@ -81,10 +81,10 @@ private:
     ErrorCode code_;
 };
 
-// Версия системной библиотеки libopus.
+// System libopus library version.
 const char* version();
 
-// --- Кодер Opus (Encoder) -----------------------------------------------------
+// --- Opus Encoder (Encoder) ----------------------------------------------------
 
 class Encoder {
 public:
@@ -128,7 +128,7 @@ private:
     Channels channels_ = Channels::Mono;
 };
 
-// --- Декодер Opus (Decoder) ---------------------------------------------------
+// --- Opus Decoder (Decoder) ----------------------------------------------------
 
 class Decoder {
 public:
@@ -165,7 +165,7 @@ private:
     Channels channels_ = Channels::Mono;
 };
 
-// --- Анализ и паддинг сырых пакетов (packet) ---------------------------------
+// --- Raw packet analysis and padding (packet) ----------------------------------
 
 namespace packet {
 
@@ -186,7 +186,7 @@ size_t unpad(uint8_t* data, size_t len);
 
 }  // namespace packet
 
-// --- Мягкое ограничение амплитуды (SoftClip) ----------------------------------
+// --- Soft amplitude limiting (SoftClip) ----------------------------------------
 
 class SoftClip {
 public:
@@ -198,7 +198,7 @@ private:
     std::array<float, 2> memory_ = {0.0f, 0.0f};
 };
 
-// --- Переупаковщик пакетов (Repacketizer) -------------------------------------
+// --- Packet repacketizer (Repacketizer) ----------------------------------------
 
 class Repacketizer;
 

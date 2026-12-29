@@ -157,7 +157,7 @@ void AudioHandler::handle_frame(const hbb::AudioFrame& frame, bool play) {
         }
         {
             std::lock_guard<std::mutex> l(buf_mutex_);
-            // Защита от переполнения памяти при отставании воспроизведения (upstream parity).
+            // Prevent memory overflow when playback lags behind (upstream parity).
             if (sample_rate > 0 && audio_buffer_.size() > static_cast<size_t>(sample_rate) * 120) {
                 audio_buffer_.clear();
             }
@@ -165,7 +165,7 @@ void AudioHandler::handle_frame(const hbb::AudioFrame& frame, bool play) {
         }
         buf_cv_.notify_one();
     } catch (const std::exception&) {
-        // Некорректный пакет игнорируется (if let Ok(n) parity).
+        // Invalid packets are ignored (if let Ok(n) parity).
     }
 }
 

@@ -1,4 +1,4 @@
-// dsl.cpp — перевод libs/enigo/src/dsl.rs (1:1 с тестами и правилами разбора).
+// dsl.cpp — port of libs/enigo/src/dsl.rs (1:1 with tests and parsing rules).
 #include <enigo/enigo.hpp>
 
 #include <string>
@@ -31,7 +31,7 @@ void flush_buf(std::vector<Token>& tokens, std::string& buffer, bool unicode) {
     }
 }
 
-// Декодирование одного UTF-8 символа в Unicode code point для Key::layout.
+// Decode a single UTF-8 character into a Unicode code point for Key::layout.
 uint32_t next_utf8_char(const std::string& s, size_t& i) {
     const unsigned char c0 = static_cast<unsigned char>(s[i]);
     if (c0 < 0x80) {

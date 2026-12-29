@@ -1,4 +1,4 @@
-// x11.cpp — перевод libs/scrap/src/{x11,common/x11}.rs (XCB + RandR + MIT-SHM).
+// x11.cpp — port of libs/scrap/src/{x11,common/x11}.rs (XCB + RandR + MIT-SHM).
 #include <scrap/scrap.hpp>
 
 #include <sys/ipc.h>
@@ -99,11 +99,11 @@ std::vector<Display> Display::all() {
             std::free(err);
         }
         if (reply) {
-            // Освобождаем reply ПОСЛЕ завершения обхода итератора (исправлен UAF из upstream).
+            // Free the reply AFTER the iterator traversal finishes (fixes upstream UAF).
             std::free(reply);
         }
 
-        // Запасной путь для минимальных X-серверов (например Xvfb без RandR-мониторов).
+        // Fallback path for minimal X servers (e.g. Xvfb without RandR monitors).
         if (!added_from_randr && scr->width_in_pixels > 0 && scr->height_in_pixels > 0) {
             auto impl = std::make_shared<Impl>();
             impl->server = server;
@@ -184,7 +184,7 @@ Capturer::Capturer(Display display, bool use_yuv) : impl_(std::make_unique<Impl>
 
     xcb_connection_t* conn = impl_->display.impl()->server->raw;
 
-    // Проверяем поддержку MIT-SHM и пробуем подключить сегмент общей памяти.
+    // Check MIT-SHM support and try to attach a shared memory segment.
     const xcb_query_extension_reply_t* ext = xcb_get_extension_data(conn, &xcb_shm_id);
     if (ext && ext->present) {
         const int shmid = ::shmget(IPC_PRIVATE, impl_->size, IPC_CREAT | 0777);

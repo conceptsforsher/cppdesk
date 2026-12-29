@@ -1,4 +1,4 @@
-// opus.cpp — реализация libs/magnum-opus поверх системного libopus.
+// opus.cpp — implementation of libs/magnum-opus on top of system libopus.
 #include <magnum_opus/opus.hpp>
 
 #include <opus/opus.h>

@@ -1,4 +1,4 @@
-// pulsectl.cpp — реализация libs/pulsectl поверх libpulse (Linux).
+// pulsectl.cpp — implementation of libs/pulsectl on top of libpulse (Linux).
 #include <pulsectl/pulsectl.hpp>
 
 #if defined(__linux__)

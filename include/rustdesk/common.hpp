@@ -60,12 +60,12 @@ std::string username();
 // CHILD_PROCESS); throws std::system_error (io::Error) on failure.
 intptr_t run_me(const std::vector<std::string>& args);
 
-// Линейный ресемплинг чередующихся (interleaved) f32-сэмплов (dasp parity).
+// Linear resampling of interleaved f32 samples (dasp parity).
 std::vector<float> resample_channels(const float* data, size_t len, uint32_t sample_rate0,
                                      uint32_t sample_rate, uint16_t channels);
 
-// Синхронизация буфера обмена (check_clipboard / update_clipboard parity).
-// При old == nullptr используется глобальное состояние хоста (content_lock/shared_content).
+// Clipboard synchronization (check_clipboard / update_clipboard parity).
+// When old == nullptr, the host's global state is used (content_lock/shared_content).
 std::optional<hbb::Message> check_clipboard(ClipboardContext& ctx,
                                             std::shared_ptr<ClipboardState> old = nullptr);
 void update_clipboard(const hbb::Clipboard& clipboard,

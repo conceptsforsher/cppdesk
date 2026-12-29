@@ -205,7 +205,7 @@ public:
     std::pair<uint32_t, uint32_t> sample_rate() const { return sample_rate_; }
     uint16_t channels() const { return channels_; }
 
-    // Извлечь накопленные декодированные PCM-сэмплы (для тестов / внешнего вывода).
+    // Retrieve accumulated decoded PCM samples (for tests / external output).
     std::vector<float> take_decoded_pcm();
 
 private:
@@ -228,7 +228,7 @@ private:
 class VideoHandler {
 public:
     VideoHandler();
-    // Декодирует набор VP9-кадров и заполняет rgb_ в формате BGRA (ARGB32).
+    // Decode a batch of VP9 frames and fill rgb_ in BGRA format (ARGB32).
     bool handle_vp9s(const hbb::VP9s& vp9s);
     void reset();
 

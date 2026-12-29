@@ -1,4 +1,4 @@
-// linux.cpp — перевод libs/enigo/src/linux.rs поверх libxdo.
+// linux.cpp — port of libs/enigo/src/linux.rs on top of libxdo.
 #include <enigo/enigo.hpp>
 
 #include <cstdio>

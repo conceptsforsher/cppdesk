@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
 cmake_minimum_required(VERSION 3.20)
 # Modern RustDesk version (Cargo.toml [package] version = "1.5.5" at 8cf2266).
 project(cppdesk_modern VERSION 1.5.5 LANGUAGES CXX)
@@ -13,8 +14,7 @@ configure_file(
     @ONLY
 )
 
-# Protobuf: same wiring as the 2021 tree (CONFIG target preferred; Abseil DSOs
-# must be on the link line for protobuf >= 22).
+# Protobuf: CONFIG target preferred so Abseil DSOs propagate for protobuf >= 22.
 find_package(Protobuf CONFIG QUIET)
 add_library(cppdesk_modern_protobuf INTERFACE)
 if(TARGET protobuf::libprotobuf)
@@ -52,6 +52,7 @@ add_custom_command(
     COMMENT "Generating modern protobuf sources"
     VERBATIM)
 
+# --- hbb_common_modern ------------------------------------------------------
 add_library(hbb_common_modern STATIC
     libs/hbb_common/src/lib.cpp
     libs/hbb_common/src/bytes_codec.cpp
@@ -59,6 +60,7 @@ add_library(hbb_common_modern STATIC
     libs/hbb_common/src/mem.cpp
     libs/hbb_common/src/sh.cpp
     libs/hbb_common/src/toml.cpp
+    libs/hbb_common/src/json.cpp
     libs/hbb_common/src/config.cpp
     libs/hbb_common/src/password_security.cpp
     libs/hbb_common/src/tls_verifier.cpp
@@ -71,10 +73,6 @@ add_library(hbb_common_modern STATIC
     libs/hbb_common/src/crypto.cpp
     libs/hbb_common/src/log_throttle.cpp
     libs/hbb_common/src/rx_probe.cpp
-    libs/base/src/keyboard.cpp
-    libs/base/src/fs.cpp
-    libs/rustdesk/src/common.cpp
-    libs/rustdesk/src/custom_server.cpp
     ${PB_SRCS}
 )
 target_include_directories(hbb_common_modern
@@ -100,71 +98,55 @@ target_link_libraries(hbb_common_modern PRIVATE ${SODIUM_LIBRARY})
 find_package(OpenSSL REQUIRED)
 target_link_libraries(hbb_common_modern PUBLIC OpenSSL::SSL OpenSSL::Crypto)
 
+# --- base_modern ------------------------------------------------------------
+add_library(base_modern STATIC
+    libs/base/src/keyboard.cpp
+    libs/base/src/fs.cpp
+    libs/base/src/fs_download.cpp
+    libs/base/src/fs_jobs.cpp
+    libs/base/src/platform_linux.cpp
+    libs/base/src/wayland_probe.cpp
+    libs/base/src/platform_windows.cpp
+    libs/base/src/platform_macos.cpp
+)
+target_link_libraries(base_modern PUBLIC hbb_common_modern)
+
+# --- rustdesk_lang_modern (54 locales) --------------------------------------
+add_subdirectory(src/lang)
+
+# --- rustdesk_core_modern ---------------------------------------------------
+add_library(rustdesk_core_modern STATIC
+    libs/rustdesk/src/common.cpp
+    libs/rustdesk/src/custom_server.cpp
+)
+target_link_libraries(rustdesk_core_modern PUBLIC base_modern rustdesk_lang_modern)
+
+# --- Tests ------------------------------------------------------------------
 include(CTest)
-add_executable(test_hbb_common_modern tests/test_hbb_common.cpp)
-target_link_libraries(test_hbb_common_modern PRIVATE hbb_common_modern)
-add_test(NAME test_hbb_common_modern COMMAND test_hbb_common_modern)
 
-add_executable(test_base_modern tests/test_base.cpp)
-target_link_libraries(test_base_modern PRIVATE hbb_common_modern)
-add_test(NAME test_base_modern COMMAND test_base_modern)
+function(cppdesk_modern_test name src)
+    add_executable(${name} ${src})
+    target_link_libraries(${name} PRIVATE ${ARGN})
+    add_test(NAME ${name} COMMAND ${name})
+endfunction()
 
-add_executable(test_config_modern tests/test_config.cpp)
-target_link_libraries(test_config_modern PRIVATE hbb_common_modern)
-add_test(NAME test_config_modern COMMAND test_config_modern)
-
-add_executable(test_password_security_modern tests/test_password_security.cpp)
-target_link_libraries(test_password_security_modern PRIVATE hbb_common_modern)
-add_test(NAME test_password_security_modern COMMAND test_password_security_modern)
-
-add_executable(test_tls_verifier_modern tests/test_tls_verifier.cpp)
-target_link_libraries(test_tls_verifier_modern PRIVATE hbb_common_modern)
-add_test(NAME test_tls_verifier_modern COMMAND test_tls_verifier_modern)
-
-add_executable(test_fingerprint_modern tests/test_fingerprint.cpp)
-target_link_libraries(test_fingerprint_modern PRIVATE hbb_common_modern)
-add_test(NAME test_fingerprint_modern COMMAND test_fingerprint_modern)
-
-add_executable(test_udp_modern tests/test_udp_modern.cpp)
-target_link_libraries(test_udp_modern PRIVATE hbb_common_modern)
-add_test(NAME test_udp_modern COMMAND test_udp_modern)
-
-add_executable(test_tcp_modern tests/test_tcp_modern.cpp)
-target_link_libraries(test_tcp_modern PRIVATE hbb_common_modern)
-add_test(NAME test_tcp_modern COMMAND test_tcp_modern)
-
-add_executable(test_tls_stream_modern tests/test_tls_stream.cpp)
-target_link_libraries(test_tls_stream_modern PRIVATE hbb_common_modern)
-add_test(NAME test_tls_stream_modern COMMAND test_tls_stream_modern)
-
-add_executable(test_socket_client_modern tests/test_socket_client.cpp)
-target_link_libraries(test_socket_client_modern PRIVATE hbb_common_modern)
-add_test(NAME test_socket_client_modern COMMAND test_socket_client_modern)
-
-add_executable(test_proxy_modern tests/test_proxy.cpp)
-target_link_libraries(test_proxy_modern PRIVATE hbb_common_modern)
-add_test(NAME test_proxy_modern COMMAND test_proxy_modern)
-
-add_executable(test_fs_security_modern tests/test_fs_security.cpp)
-target_link_libraries(test_fs_security_modern PRIVATE hbb_common_modern)
-add_test(NAME test_fs_security_modern COMMAND test_fs_security_modern)
-
-add_executable(test_fs_listing_modern tests/test_fs_listing.cpp)
-target_link_libraries(test_fs_listing_modern PRIVATE hbb_common_modern)
-add_test(NAME test_fs_listing_modern COMMAND test_fs_listing_modern)
-
-add_executable(test_transfer_job_modern tests/test_transfer_job.cpp)
-target_link_libraries(test_transfer_job_modern PRIVATE hbb_common_modern)
-add_test(NAME test_transfer_job_modern COMMAND test_transfer_job_modern)
-
-add_executable(test_digest_policy_modern tests/test_digest_policy.cpp)
-target_link_libraries(test_digest_policy_modern PRIVATE hbb_common_modern)
-add_test(NAME test_digest_policy_modern COMMAND test_digest_policy_modern)
-
-add_executable(test_common_modern tests/test_common_modern.cpp)
-target_link_libraries(test_common_modern PRIVATE hbb_common_modern)
-add_test(NAME test_common_modern COMMAND test_common_modern)
-
-add_executable(test_custom_server_modern tests/test_custom_server.cpp)
-target_link_libraries(test_custom_server_modern PRIVATE hbb_common_modern)
-add_test(NAME test_custom_server_modern COMMAND test_custom_server_modern)
+cppdesk_modern_test(test_hbb_common_modern tests/test_hbb_common.cpp hbb_common_modern)
+cppdesk_modern_test(test_base_modern tests/test_base.cpp base_modern)
+cppdesk_modern_test(test_config_modern tests/test_config.cpp hbb_common_modern)
+cppdesk_modern_test(test_password_security_modern tests/test_password_security.cpp hbb_common_modern)
+cppdesk_modern_test(test_tls_verifier_modern tests/test_tls_verifier.cpp hbb_common_modern)
+cppdesk_modern_test(test_fingerprint_modern tests/test_fingerprint.cpp hbb_common_modern)
+cppdesk_modern_test(test_udp_modern tests/test_udp_modern.cpp hbb_common_modern)
+cppdesk_modern_test(test_tcp_modern tests/test_tcp_modern.cpp hbb_common_modern)
+cppdesk_modern_test(test_tls_stream_modern tests/test_tls_stream.cpp hbb_common_modern)
+cppdesk_modern_test(test_socket_client_modern tests/test_socket_client.cpp hbb_common_modern)
+cppdesk_modern_test(test_proxy_modern tests/test_proxy.cpp hbb_common_modern)
+cppdesk_modern_test(test_fs_security_modern tests/test_fs_security.cpp base_modern)
+cppdesk_modern_test(test_fs_listing_modern tests/test_fs_listing.cpp base_modern)
+cppdesk_modern_test(test_transfer_job_modern tests/test_transfer_job.cpp base_modern)
+cppdesk_modern_test(test_digest_policy_modern tests/test_digest_policy.cpp base_modern)
+cppdesk_modern_test(test_base_download_modern tests/test_base_download.cpp base_modern)
+cppdesk_modern_test(test_base_platform_modern tests/test_base_platform.cpp base_modern)
+cppdesk_modern_test(test_lang_modern tests/test_lang.cpp rustdesk_lang_modern)
+cppdesk_modern_test(test_common_modern tests/test_common_modern.cpp rustdesk_core_modern)
+cppdesk_modern_test(test_custom_server_modern tests/test_custom_server.cpp rustdesk_core_modern)

@@ -1,4 +1,4 @@
-// test_systray.cpp — тесты для libs/systray-rs (GTK3 трей, меню, таймер) (step 21).
+// test_systray.cpp — tests for libs/systray-rs (GTK3 tray, menu, timer) (step 21).
 #include <systray/systray.hpp>
 
 #include <atomic>
@@ -114,7 +114,7 @@ void test_xvfb_live_systray() {
     REQUIRE(sep_id == 1);
     REQUIRE(stop_id == 2);
 
-    // Таймер срабатывает несколько раз, затем отправляет клики по пунктам меню.
+    // The timer fires several times, then sends clicks on menu items.
     app->set_timer(std::chrono::milliseconds(40), [&](systray::Application& a) {
         const int n = timer_ticks.fetch_add(1) + 1;
         if (n == 1) {

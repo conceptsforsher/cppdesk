@@ -1,4 +1,4 @@
-// pulsectl.hpp — C++20 перевод libs/pulsectl/src/{lib,errors,controllers/*}.rs.
+// pulsectl.hpp — C++20 port of libs/pulsectl/src/{lib,errors,controllers/*}.rs.
 #pragma once
 
 #include <array>
@@ -30,7 +30,7 @@ private:
     ErrorType type_;
 };
 
-// Состояние устройства (SinkState / SourceState).
+// Device state (SinkState / SourceState).
 enum class DevState : int {
     Invalid = -1,
     Running = 0,
@@ -106,7 +106,7 @@ struct ServerInfo {
     uint32_t cookie = 0;
 };
 
-// Низкоуровневый обработчик соединения PulseAudio (Handler parity).
+// Low-level PulseAudio connection handler (Handler parity).
 class Handler {
 public:
     static Handler connect(const std::string& name);
@@ -129,7 +129,7 @@ private:
     pa_context* context_ = nullptr;
 };
 
-// Контроллер устройств воспроизведения (SinkController parity).
+// Playback device controller (SinkController parity).
 class SinkController {
 public:
     static SinkController create();
@@ -159,7 +159,7 @@ private:
     Handler handler_;
 };
 
-// Контроллер устройств записи и мониторов (SourceController parity).
+// Recording device and monitor controller (SourceController parity).
 class SourceController {
 public:
     static SourceController create();

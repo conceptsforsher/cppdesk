@@ -1,6 +1,6 @@
-// convert.cpp — перевод libs/scrap/src/common/convert.rs.
-// Использует libyuv при наличии (SCRAP_HAVE_LIBYUV), иначе точную
-// BT.601-реализацию на C++.
+// convert.cpp — port of libs/scrap/src/common/convert.rs.
+// Uses libyuv when available (SCRAP_HAVE_LIBYUV), otherwise an exact
+// BT.601 implementation in C++.
 #include <scrap/scrap.hpp>
 
 #include <vpx/vpx_image.h>
@@ -59,7 +59,7 @@ void i420_to_argb(const uint8_t* src_y, int stride_y, const uint8_t* src_u, int 
             const uint8_t r = clamp_u8((C + 409 * V) >> 8);
             const uint8_t g = clamp_u8((C - 100 * U - 208 * V) >> 8);
             const uint8_t b = clamp_u8((C + 516 * U) >> 8);
-            // Порядок байт libyuv ARGB (BGRA в памяти на little-endian).
+            // libyuv ARGB byte order (BGRA in memory on little-endian).
             dst_row[x * 4 + 0] = b;
             dst_row[x * 4 + 1] = g;
             dst_row[x * 4 + 2] = r;

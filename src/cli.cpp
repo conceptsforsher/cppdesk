@@ -1,4 +1,4 @@
-// cli.cpp — реализация src/cli.rs (см. cli.hpp).
+// cli.cpp — implementation of src/cli.rs (see cli.hpp).
 #include <rustdesk/cli.hpp>
 
 #include <rustdesk/common.hpp>

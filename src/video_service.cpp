@@ -1,4 +1,4 @@
-// video_service.cpp — полная реализация src/server/video_service.rs (см. video_service.hpp).
+// video_service.cpp — full implementation of src/server/video_service.rs (see video_service.hpp).
 #include <rustdesk/video_service.hpp>
 
 #include <scrap/scrap.hpp>
@@ -72,7 +72,7 @@ std::unordered_map<int32_t, int32_t>& image_qualities() {
     return m;
 }
 
-// Стандартный IEEE 802.3 CRC-32 (аналог crc32fast::Hasher).
+// Standard IEEE 802.3 CRC-32 (crc32fast::Hasher equivalent).
 uint32_t crc32_ieee(const uint8_t* data, size_t len) {
     static const std::array<uint32_t, 256> kTable = [] {
         std::array<uint32_t, 256> t{};
@@ -159,7 +159,7 @@ hbb::Message create_msg(std::vector<hbb::VP9> vp9s) {
 void handle_one_frame(GenericService& sp, const uint8_t* frame_data, size_t frame_len, int64_t ms,
                       std::pair<uint32_t, uint32_t>& crc, scrap::Encoder& vpx) {
     sp.snapshot([](ServiceSwap<ConnInner> sps) {
-        // Новый подписчик требует перезапуска кодера (ключевой кадр), если уже есть старые.
+        // A new subscriber requires restarting the encoder (keyframe) if there are already others.
         if (sps.has_subscribes()) {
             throw std::runtime_error("SWITCH");
         }
@@ -298,7 +298,7 @@ GenericService create() {
 }
 
 std::pair<size_t, std::vector<hbb::DisplayInfo>> get_displays() {
-    // Переключение на первичный дисплей после 30 секунд простоя.
+    // Switch to the primary display after 30 seconds of inactivity.
     {
         std::lock_guard<std::mutex> l(last_active_lock());
         if (Clock::now() - last_active_value() >= std::chrono::seconds(30)) {

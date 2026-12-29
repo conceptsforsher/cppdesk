@@ -1,4 +1,4 @@
-// win.cpp — перевод libs/enigo/src/win/{win_impl,keycodes}.rs для Windows (SendInput).
+// win.cpp — port of libs/enigo/src/win/{win_impl,keycodes}.rs for Windows (SendInput).
 #ifdef _WIN32
 
 #include <enigo/enigo.hpp>

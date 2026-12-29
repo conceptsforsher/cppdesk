@@ -1,4 +1,4 @@
-// macos.cpp — перевод libs/enigo/src/macos/{macos_impl,keycodes}.rs для macOS.
+// macos.cpp — port of libs/enigo/src/macos/{macos_impl,keycodes}.rs for macOS.
 #ifdef __APPLE__
 
 #include <enigo/enigo.hpp>

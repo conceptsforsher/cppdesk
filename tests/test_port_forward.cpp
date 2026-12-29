@@ -1,4 +1,4 @@
-// test_port_forward.cpp — тесты для src/port_forward.cpp и src/cli.cpp (step 16).
+// test_port_forward.cpp — tests for src/port_forward.cpp and src/cli.cpp (step 16).
 #include <rustdesk/cli.hpp>
 #include <rustdesk/connection.hpp>
 #include <rustdesk/port_forward.hpp>
@@ -27,7 +27,7 @@ namespace fs = std::filesystem;
 
 namespace {
 
-// Макрос CHECK работает и в Release (-DNDEBUG), в отличие от assert().
+// Macro CHECK works in Release (-DNDEBUG) too, unlike assert().
 #define REQUIRE(cond)                                                          \
     do {                                                                       \
         if (!(cond)) {                                                         \
@@ -134,7 +134,7 @@ void test_cli_session_password_flow() {
 }
 
 void test_run_forward_bidirectional() {
-    // Два loopback-соединения: client <-> [forward | stream] <-> echo.
+    // Two loopback connections: client <-> [forward | stream] <-> echo.
     auto echo_listener =
         hbb_common::TcpListener::bind(hbb_common::to_socket_addr("127.0.0.1:0"), false);
     REQUIRE(echo_listener.has_value());
@@ -188,13 +188,13 @@ void test_run_forward_bidirectional() {
 }
 
 void test_end_to_end_port_forward_with_server() {
-    // 1. Задаем id, salt и пароль сервера в изолированном HOME.
+    // 1. Set server id, salt, and password in an isolated HOME.
     hbb_common::set_id("target-peer-id");
     hbb_common::set_salt("pf-salt-1");
     hbb_common::set_password("tunnel-secret-42");
     hbb_common::set_option("custom-rendezvous-server", "127.0.0.1:1");
 
-    // 2. Запускаем целевой TCP echo-сервер.
+    // 2. Start the target TCP echo server.
     auto target_listener =
         hbb_common::TcpListener::bind(hbb_common::to_socket_addr("127.0.0.1:0"), false);
     REQUIRE(target_listener.has_value());
@@ -203,9 +203,9 @@ void test_end_to_end_port_forward_with_server() {
     std::atomic<bool> target_stop{false};
     std::vector<std::thread> target_workers;
     std::thread target_thread([&] {
-        // При первом пустом LoginRequest и повторном LoginRequest с паролем
-        // сервер дважды открывает TCP-соединение к целевому адресу — принимаем
-        // все входящие подключения до остановки теста.
+        // On the first empty LoginRequest and repeated LoginRequest with password,
+        // the server opens a TCP connection to the target address twice — accept
+        // all incoming connections until the test stops.
         while (!target_stop.load()) {
             auto s = target_listener->accept(200);
             if (!s) {
@@ -229,7 +229,7 @@ void test_end_to_end_port_forward_with_server() {
         }
     });
 
-    // 3. Запускаем реальный rustdesk::Server + Connection::start на loopback.
+    // 3. Start a real rustdesk::Server + Connection::start on loopback.
     auto srv_listener =
         hbb_common::TcpListener::bind(hbb_common::to_socket_addr("127.0.0.1:0"), false);
     REQUIRE(srv_listener.has_value());
@@ -245,7 +245,7 @@ void test_end_to_end_port_forward_with_server() {
         rustdesk::Connection::start(peer, std::move(*conn), server->next_id(), server);
     });
 
-    // 4. Запускаем port_forward::listen_with_connector с cli::Session (port=0 -> режим RDP).
+    // 4. Start port_forward::listen_with_connector with cli::Session (port=0 -> RDP mode).
     auto [tx, rx] = hbb_common::mpsc::unbounded_channel<rustdesk::Data>();
     auto session = rustdesk::cli::Session::create(
         "target-peer-id", tx, [](const std::string&) { return "tunnel-secret-42"; });
@@ -275,10 +275,10 @@ void test_end_to_end_port_forward_with_server() {
 
     const uint16_t listen_port = port_future.get();
     REQUIRE(listen_port > 0);
-    // При port == 0 должен сработать первоначальный запуск RDP.
+    // With port == 0, the initial RDP launch must trigger.
     REQUIRE(rdp_triggers.load() == 1);
 
-    // 5. Подключаемся как локальный клиент, шлем байты до завершения логина и после.
+    // 5. Connect as a local client and send bytes before login completes and after.
     auto local_client = hbb_common::TcpFramedStream::connect_host(
         "127.0.0.1:" + std::to_string(listen_port), 3000);
     REQUIRE(local_client.has_value());
@@ -305,7 +305,7 @@ void test_end_to_end_port_forward_with_server() {
     }
     REQUIRE(got2 == msg2);
 
-    // Проверяем DataNewRdp и завершение по DataClose.
+    // Verify DataNewRdp and shutdown on DataClose.
     tx.send(rustdesk::DataNewRdp{});
     for (int i = 0; i < 50 && rdp_triggers.load() < 2; ++i) {
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
@@ -327,8 +327,8 @@ void test_end_to_end_port_forward_with_server() {
 }  // namespace
 
 int main(int argc, char** argv) {
-    // start_ipc может перезапустить текущий бинарь с --cm; дочерний процесс
-    // сразу завершается, не запускает тесты повторно.
+    // start_ipc may respawn the current binary with --cm; the child process
+    // exits immediately and does not re-run the tests.
     if (argc > 1 && std::string(argv[1]) == "--cm") {
         return 0;
     }

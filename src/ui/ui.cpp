@@ -1,4 +1,4 @@
-// ui.cpp — перевод src/ui.rs (контроллер UI, статус IPC, трей и диспетчеризация окон).
+// ui.cpp — translation of src/ui.rs (UI controller, IPC status, tray, and window dispatch).
 #include <rustdesk/ui.hpp>
 
 #include <rustdesk/common.hpp>
@@ -97,7 +97,7 @@ void check_connect_status_loop(bool reconnect, std::shared_ptr<StatusState> stat
                 }
             }
         } catch (const std::exception&) {
-            // Соединение с IPC-сервером потеряно или ещё не поднято.
+            // Connection to the IPC server is lost or not yet established.
         }
         if (stop->load()) {
             break;

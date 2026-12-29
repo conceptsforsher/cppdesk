@@ -1,4 +1,4 @@
-// systray.hpp — C++20 перевод libs/systray-rs/src/lib.rs и api/{linux,win32,cocoa}.
+// systray.hpp — C++20 port of libs/systray-rs/src/lib.rs and api/{linux,win32,cocoa}.
 #pragma once
 
 #include <atomic>
@@ -37,7 +37,7 @@ struct SystrayEvent {
     uint32_t menu_index = 0;
 };
 
-// Потокобезопасная очередь событий от OS-потока трея (mpsc::channel<SystrayEvent> parity).
+// Thread-safe queue of events from the OS tray thread (mpsc::channel<SystrayEvent> parity).
 class EventQueue {
 public:
     void push(SystrayEvent ev);
@@ -53,7 +53,7 @@ private:
     bool closed_ = false;
 };
 
-// Платформенное окно трея (api::Window parity).
+// Platform tray window (api::Window parity).
 class PlatformWindow {
 public:
     static std::unique_ptr<PlatformWindow> create(std::shared_ptr<EventQueue> queue);
@@ -95,7 +95,7 @@ public:
     void quit();
     void wait_for_message();
 
-    // Инъекция нажатия пункта меню (для автоматического тестирования диспетчеризации).
+    // Inject a menu item click (for automated testing of dispatch).
     void post_menu_event(uint32_t menu_index);
 
 private:

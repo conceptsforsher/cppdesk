@@ -1,4 +1,4 @@
-// input_service.cpp — полная реализация src/server/input_service.rs (step 18).
+// input_service.cpp — full implementation of src/server/input_service.rs (step 18).
 #include <rustdesk/input_service.hpp>
 
 #include <rustdesk/common.hpp>
@@ -28,8 +28,8 @@ std::mutex& enigo_lock() {
     return m;
 }
 ::enigo::Enigo& enigo_instance() {
-    // Как lazy_static в Rust: намеренно не освобождаем на выходе процесса, чтобы
-    // XCloseDisplay в xdo_free не вызывал XIOError при завершении X-сервера раньше процесса.
+    // Like lazy_static in Rust: intentionally not freed on process exit so that
+    // XCloseDisplay in xdo_free does not trigger XIOError if the X server terminates before the process.
     static auto* e = new ::enigo::Enigo();
     return *e;
 }
@@ -241,7 +241,7 @@ void handle_key_(const hbb::KeyEvent& evt) {
             if (*key == ::enigo::Key{::enigo::KeyKind::CapsLock}) {
                 has_cap = true;
             } else if (*key == ::enigo::Key{::enigo::KeyKind::NumLock}) {
-                // Windows: NumLock обрабатывается отдельно
+                // Windows: NumLock is handled separately
             } else {
                 if (!en.get_key_state(*key)) {
                     en.key_down(*key);

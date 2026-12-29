@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.20)
 
-# libs/enigo — C++20 перевод libs/enigo из rustdesk/rustdesk@d1013487
-# (эмуляция клавиатуры/мыши: libxdo на Linux, SendInput на Windows, CoreGraphics на macOS,
-# а также парсер DSL).
+# libs/enigo — C++20 port of libs/enigo from rustdesk/rustdesk@d1013487
+# (keyboard/mouse emulation: libxdo on Linux, SendInput on Windows, CoreGraphics on macOS,
+# plus the DSL parser).
 
 set(ENIGO_SOURCES
     src/dsl.cpp

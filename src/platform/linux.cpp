@@ -319,7 +319,7 @@ std::vector<std::pair<std::string, std::string>> get_pa_sources() {
             out.emplace_back(dev.name.value_or(""), dev.description.value_or(""));
         }
     } catch (const std::exception&) {
-        // Нет активного сервера PulseAudio — возвращаем пустой список (log::error parity).
+        // No active PulseAudio server — return an empty list (log::error parity).
     }
     return out;
 }
@@ -394,7 +394,7 @@ std::string get_display() {
             }
         }
     }
-    // Фоллбек для пользователя gdm (ls -l /tmp/.X11-unix/).
+    // Fallback for the gdm user (ls -l /tmp/.X11-unix/).
     if (const auto out = command_stdout("ls", {"-l", "/tmp/.X11-unix/"})) {
         for (const std::string& line : lines(*out)) {
             const auto fields = split_whitespace(line);

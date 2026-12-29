@@ -1,4 +1,4 @@
-// linux.cpp — GTK3 реализация системного трея (libs/systray-rs/src/api/linux/mod.rs).
+// linux.cpp — GTK3 implementation of the system tray (libs/systray-rs/src/api/linux/mod.rs).
 #include <systray/systray.hpp>
 
 #include <gtk/gtk.h>

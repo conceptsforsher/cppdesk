@@ -1,4 +1,4 @@
-// clipboard_service.cpp — полная реализация src/server/clipboard_service.rs (step 20).
+// clipboard_service.cpp — full implementation of src/server/clipboard_service.rs (step 20).
 #include <rustdesk/clipboard_service.hpp>
 
 #include <mutex>
@@ -15,7 +15,7 @@ struct State {
         try {
             ctx.emplace(ClipboardContext::create());
         } catch (const std::exception&) {
-            // Без дисплея сервис безопасно работает вхолостую (upstream parity).
+            // Without a display, the service safely idles (upstream parity).
         }
     }
 
@@ -35,7 +35,7 @@ void run(GenericService sp, State& state) {
     if (auto msg = check_clipboard(*state.ctx, nullptr)) {
         if (!state.initialized) {
             state.initialized = true;
-            // Игнорируем содержимое буфера, существовавшее до старта сервиса.
+            // Ignore clipboard content that existed before the service started.
             return;
         }
         sp.send(*msg);

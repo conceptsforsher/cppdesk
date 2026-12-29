@@ -1,4 +1,4 @@
-// win.cpp — перевод libs/parity-tokio-ipc/src/win.rs (Windows Named Pipes IPC).
+// win.cpp — port of libs/parity-tokio-ipc/src/win.rs (Windows Named Pipes IPC).
 #include <parity_tokio_ipc/parity_tokio_ipc.hpp>
 
 #if defined(_WIN32)

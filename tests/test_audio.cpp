@@ -1,5 +1,5 @@
-// test_audio.cpp — тесты для libs/magnum-opus, libs/pulsectl, resample_channels,
-// audio_service и client::AudioHandler (step 19).
+// test_audio.cpp — tests for libs/magnum-opus, libs/pulsectl, resample_channels,
+// audio_service, and client::AudioHandler (step 19).
 #include <rustdesk/audio_service.hpp>
 #include <rustdesk/client.hpp>
 #include <rustdesk/common.hpp>
@@ -63,7 +63,7 @@ void test_opus_strings_ascii() {
 void test_opus_encode_decode_and_ctls() {
     using namespace magnum_opus;
 
-    // 1. Upstream encode_mono parity (проверяем нулевой кадр ДО изменения CTL, как в tests.rs)
+    // 1. Upstream encode_mono parity (verify zero frame BEFORE changing CTL, as in tests.rs)
     {
         Encoder enc = Encoder::create(48000, Channels::Mono, Application::Audio);
         REQUIRE(enc.get_sample_rate() == 48000);
@@ -96,7 +96,7 @@ void test_opus_encode_decode_and_ctls() {
         REQUIRE(dec.get_gain() == 256);
         dec.set_gain(0);
 
-        // Генерируем 20 мс стерео синусоиду 440 Гц с перегрузом и пропускаем через SoftClip.
+        // Generate a 20 ms 440 Hz stereo sine wave with clipping and pass it through SoftClip.
         std::vector<float> pcm(kMono20ms * 2);
         for (size_t i = 0; i < kMono20ms; ++i) {
             const float s = 1.5f * std::sin(2.0f * 3.14159265f * 440.0f *
@@ -179,7 +179,7 @@ void test_opus_repacketizer() {
 }
 
 void test_resample_channels() {
-    // 1. Mono upsampling 24k -> 48k: линейная рампа 0..1 сохраняет длину и границы.
+    // 1. Mono upsampling 24k -> 48k: linear ramp 0..1 preserves length and boundaries.
     std::vector<float> mono(240);
     for (size_t i = 0; i < mono.size(); ++i) {
         mono[i] = static_cast<float>(i) / 240.0f;
@@ -190,7 +190,7 @@ void test_resample_channels() {
     REQUIRE(std::fabs(up[1] - (0.5f / 240.0f)) < 1e-5f);
     REQUIRE(std::fabs(up[2] - (1.0f / 240.0f)) < 1e-5f);
 
-    // 2. Stereo downsampling 48k -> 24k: каналы не перемешиваются.
+    // 2. Stereo downsampling 48k -> 24k: channels are not mixed together.
     std::vector<float> stereo(480 * 2);
     for (size_t i = 0; i < 480; ++i) {
         stereo[i * 2 + 0] = 0.25f;
@@ -209,7 +209,7 @@ void test_resample_channels() {
 }
 
 void test_pulsectl_headless_safe() {
-    // В headless-контейнере без PulseAudio get_pa_sources/monitor должны безопасно возвращать пустое.
+    // In a headless container without PulseAudio, get_pa_sources/monitor must safely return empty.
     const auto sources = rustdesk::platform::get_pa_sources();
     (void)sources;
     const auto mon = rustdesk::platform::get_pa_monitor();
@@ -219,23 +219,23 @@ void test_pulsectl_headless_safe() {
 }
 
 void test_end_to_end_audio_pipeline() {
-    // Изолированный XDG_CONFIG_HOME / HOME для IPC-сокета "_pa".
+    // Isolated XDG_CONFIG_HOME / HOME for the "_pa" IPC socket.
     namespace fs = std::filesystem;
     const fs::path tmp = fs::temp_directory_path() / "cppdesk_test_audio_ipc";
     std::error_code ec;
     fs::remove_all(tmp, ec);
     fs::create_directories(tmp, ec);
 
-    // Очистим старые файлы сокета/pid для "_pa".
+    // Clean up old socket/pid files for "_pa".
     const std::string sock_path = hbb_common::ipc_path("_pa");
     fs::remove(sock_path, ec);
 #if !defined(_WIN32)
     fs::remove(rustdesk::ipc::get_pid_file("_pa"), ec);
 #endif
 
-    // 1. Запускаем фейковый "_pa" IPC-сервер (как start_pa() в ui/cm.rs), который
-    //    принимает аудио-клиента, читает Config("audio-input") и шлёт 3 кадра по 20 мс
-    //    (24 кГц стерео = 480 фреймов = 960 float = 3840 байт) синусоиды 440 Гц.
+    // 1. Start a fake "_pa" IPC server (like start_pa() in ui/cm.rs) that
+    //    accepts an audio client, reads Config("audio-input"), and sends 3 frames of 20 ms
+    //    (24 kHz stereo = 480 frames = 960 floats = 3840 bytes) of a 440 Hz sine wave.
     auto listener = rustdesk::ipc::new_listener("_pa");
     std::atomic<bool> stop_pa{false};
     std::atomic<bool> saw_config{false};
@@ -257,7 +257,7 @@ void test_end_to_end_audio_pipeline() {
                     }
                 }
             }
-            // Генерируем 20 мс стерео PCM при 24000 Гц (480 сэмплов/канал * 2 = 960 floats).
+            // Generate 20 ms of stereo PCM at 24000 Hz (480 samples/channel * 2 = 960 floats).
             constexpr size_t kFrames = 480;
             std::vector<float> pcm(kFrames * 2);
             for (int f = 0; f < 4; ++f) {
@@ -281,8 +281,8 @@ void test_end_to_end_audio_pipeline() {
         }
     });
 
-    // 2. Подписываемся на реальный audio_service::create() и прогоняем полученные
-    //    AudioFormat + AudioFrame через клиентский client::AudioHandler!
+    // 2. Subscribe to the real audio_service::create() and feed the received
+    //    AudioFormat + AudioFrame through the client::AudioHandler!
     auto svc = rustdesk::audio_service::create();
     auto q = std::make_shared<rustdesk::ConnQueue>();
     svc.on_subscribe(rustdesk::ConnInner{7, q});
@@ -323,8 +323,8 @@ void test_end_to_end_audio_pipeline() {
     REQUIRE(got_format);
     REQUIRE(got_frames >= 3);
 
-    // Если нет живого PulseAudio-демона (headless CI), декодированный PCM остаётся в буфере —
-    // проверяем, что аудио-сигнал действительно декодировался с ненулевой энергией!
+    // If there is no live PulseAudio daemon (headless CI), the decoded PCM remains in the buffer —
+    // verify that the audio signal was actually decoded with non-zero energy!
     if (!client_audio.playback_active()) {
         const auto decoded = client_audio.take_decoded_pcm();
         REQUIRE(decoded.size() >= 480 * 2 * 3);

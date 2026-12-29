@@ -766,8 +766,8 @@ std::string get_id() {
 
 std::string get_auto_id() {
 #if defined(__linux__)
-    // Читаем MAC-адрес первого не-loopback сетевого интерфейса из /sys/class/net/*/address
-    // (mac_address::get_mac_address() parity: младшие 4 байта & 0x1FFFFFFF).
+    // Read the MAC address of the first non-loopback network interface from /sys/class/net/*/address
+    // (mac_address::get_mac_address() parity: lower 4 bytes & 0x1FFFFFFF).
     std::error_code ec;
     const fs::path net_dir("/sys/class/net");
     if (fs::is_directory(net_dir, ec)) {

@@ -42,23 +42,23 @@ namespace rustdesk::platform {
 
 // SERVICE_INTERVAL (mod.rs), the --service supervisor's poll period in ms.
 inline constexpr uint64_t kServiceIntervalMs = 300;
-// PA_SAMPLE_RATE (linux.rs), частота дискретизации PulseAudio-потока.
+// PA_SAMPLE_RATE (linux.rs), PulseAudio stream sample rate.
 inline constexpr uint32_t kPaSampleRate = 24000;
 
 // --- linux.rs -----------------------------------------------------------------
 
-// Захват позиции и изображения курсора (linux.rs: xdo_get_mouse_location, XFixes).
+// Capture cursor position and image (linux.rs: xdo_get_mouse_location, XFixes).
 std::optional<std::pair<int32_t, int32_t>> get_cursor_pos();
 void reset_input_cache();
 std::optional<uint64_t> get_cursor();
 hbb::CursorData get_cursor_data(uint64_t hcursor);
 
-// Супервизор системного сервиса (--service, start_os_service parity).
+// System service supervisor (--service, start_os_service parity).
 void start_os_service();
-// Запросить остановку цикла start_os_service() (аналог Ctrl-C/SIGTERM для тестов).
+// Request stopping the start_os_service() loop (Ctrl-C/SIGTERM equivalent for tests).
 void request_stop_os_service();
 
-// Linux-хелперы дисплея и GDM/Wayland (linux.rs).
+// Linux display and GDM/Wayland helpers (linux.rs).
 bool get_cm();
 std::string get_display();
 bool is_login_wayland();
@@ -102,7 +102,7 @@ std::string get_active_userid();    // seat0 column 2
 bool is_active(const std::string& sid);
 std::string get_value_of_seat0(size_t i);
 
-// PulseAudio-источники (src/platform/linux.rs: get_pa_sources/monitor/source_name).
+// PulseAudio sources (src/platform/linux.rs: get_pa_sources/monitor/source_name).
 std::vector<std::pair<std::string, std::string>> get_pa_sources();
 std::string get_pa_monitor();
 std::string get_pa_source_name(const std::string& desc);

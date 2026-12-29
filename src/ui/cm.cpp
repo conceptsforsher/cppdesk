@@ -1,4 +1,4 @@
-// cm.cpp — полная реализация src/ui/cm.rs (менеджер подключений, _cm и _pa IPC).
+// cm.cpp — full implementation of src/ui/cm.rs (connection manager, _cm and _pa IPC).
 #include <rustdesk/ui_cm.hpp>
 
 #include <rustdesk/common.hpp>
@@ -300,7 +300,7 @@ void ConnectionManager::serve_ipc_client(ipc::Connection stream) {
 #endif
         }
     } catch (const std::exception&) {
-        // IPC-соединение закрыто сервером.
+        // IPC connection closed by the server.
     }
     if (conn_id != 0) {
         remove_connection(conn_id);
@@ -327,7 +327,7 @@ void ConnectionManager::ipc_loop(const std::string& postfix) {
             }).detach();
         }
     } catch (const std::exception&) {
-        // Не удалось запустить IPC-сервер _cm.
+        // Failed to start the _cm IPC server.
     }
 }
 

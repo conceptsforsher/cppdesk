@@ -274,13 +274,13 @@ void test_misc() {
     std::this_thread::sleep_for(std::chrono::milliseconds(300));
     CHECK(platform::kServiceIntervalMs == 300);
 
-    // Проверка get_cm() через фейковый ps.
+    // Verify get_cm() via a fake ps.
     write_file(g_dir / "ps_out", "root 123 0.0 0.1 /usr/bin/other\n");
     CHECK(!platform::get_cm());
     write_file(g_dir / "ps_out", "user 456 0.0 0.1 " + process::current_exe() + " --cm\n");
     CHECK(platform::get_cm());
 
-    // Проверка get_display() через фейковый w и фоллбек ls -l /tmp/.X11-unix/.
+    // Verify get_display() via a fake w and fallback ls -l /tmp/.X11-unix/.
     set_sessions("      2 1000 alice   seat0 tty2\n");
     write_file(g_dir / "2.State", "State=active\n");
     write_file(g_dir / "w_out", "USER TTY FROM LOGIN@ IDLE\nalice :0 :0 10:00 ?xdm?\n");
@@ -289,14 +289,14 @@ void test_misc() {
     write_file(g_dir / "ls_out", "srwxrwxrwx 1 alice alice 0 Jan 1 00:00 X1\n");
     CHECK(platform::get_display() == ":1");
 
-    // Проверка is_login_wayland_file() и get_display_manager().
+    // Verify is_login_wayland_file() and get_display_manager().
     write_file(g_dir / "gdm.conf", "[daemon]\n#WaylandEnable=false\n");
     CHECK(platform::is_login_wayland_file((g_dir / "gdm.conf").string()));
     write_file(g_dir / "gdm.conf", "[daemon]\nWaylandEnable=false\n");
     CHECK(!platform::is_login_wayland_file((g_dir / "gdm.conf").string()));
     CHECK(!platform::get_display_manager().empty());
 
-    // Проверка start_os_service(): запускает дочерний `--server` и чисто выходит по остановке.
+    // Verify start_os_service(): launches a child `--server` and exits cleanly on stop.
     set_sessions("No sessions.\n");
     std::thread stopper([]() {
         for (int i = 0; i < 60 && !fs::exists(g_dir / "server_started"); ++i) {

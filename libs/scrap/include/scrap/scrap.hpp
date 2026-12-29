@@ -1,5 +1,5 @@
-// scrap.hpp — перевод libs/scrap/src/common/{mod,codec,convert,x11,dxgi,quartz}.rs
-// (step 17, часть 14 d1013487).
+// scrap.hpp — port of libs/scrap/src/common/{mod,codec,convert,x11,dxgi,quartz}.rs
+// (step 17, part 14 of d1013487).
 #pragma once
 
 #include <cstddef>
@@ -12,7 +12,7 @@
 
 namespace scrap {
 
-// Выравнивание шага строк I420 (upstream STRIDE_ALIGN = 16).
+// Stride alignment for I420 rows (upstream STRIDE_ALIGN = 16).
 inline constexpr size_t kStrideAlign = 16;
 
 enum class VideoCodecId {
@@ -37,8 +37,8 @@ struct EncodeFrame {
     int64_t pts = 0;
 };
 
-// Декодированный кадр I420 (копия плоскостей Y/U/V, безопасная к перемещению
-// и переживающая последующие вызовы Decoder::decode/flush).
+// Decoded I420 frame (copy of the Y/U/V planes, safe to move
+// and survives subsequent Decoder::decode/flush calls).
 class Image {
 public:
     Image() = default;
@@ -54,7 +54,7 @@ public:
     const std::vector<uint8_t>& plane_u() const { return u_; }
     const std::vector<uint8_t>& plane_v() const { return v_; }
 
-    // Конвертация I420 -> BGRA (rgba=true, 4 байта/пиксель) или RGB (rgba=false, 3 байта/пиксель).
+    // Convert I420 -> BGRA (rgba=true, 4 bytes/pixel) or RGB (rgba=false, 3 bytes/pixel).
     void rgb(size_t stride_align, bool rgba, std::vector<uint8_t>& dst) const;
 
 private:
@@ -119,7 +119,7 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-// --- Преобразование форматов (common/convert.rs) ------------------------------
+// --- Format conversion (common/convert.rs) -------------------------------------
 
 struct VpxI420Layout {
     size_t w = 0;
@@ -156,7 +156,7 @@ void argb_mirror(const uint8_t* src_argb, int src_stride, uint8_t* dst_argb, int
 void argb_rotate(const uint8_t* src_argb, int src_stride, uint8_t* dst_argb, int dst_stride,
                  int width, int height, int mode);
 
-// --- Захват экрана (Display / Capturer) ---------------------------------------
+// --- Screen capture (Display / Capturer) ---------------------------------------
 
 struct Rect {
     int16_t x = 0;
@@ -165,7 +165,7 @@ struct Rect {
     uint16_t h = 0;
 };
 
-// Исключение WouldBlock (аналог io::ErrorKind::WouldBlock для DXGI/Quartz).
+// WouldBlock exception (io::ErrorKind::WouldBlock analog for DXGI/Quartz).
 class WouldBlockError : public std::runtime_error {
 public:
     WouldBlockError() : std::runtime_error("would block") {}
@@ -183,9 +183,9 @@ public:
     Display(Display&&) noexcept = default;
     Display& operator=(Display&&) noexcept = default;
 
-    // Возвращает первичный дисплей или бросает std::runtime_error("connection refused" / "not found").
+    // Returns the primary display or throws std::runtime_error("connection refused" / "not found").
     static Display primary();
-    // Возвращает все активные дисплеи или бросает std::runtime_error("connection refused").
+    // Returns all active displays or throws std::runtime_error("connection refused").
     static std::vector<Display> all();
 
     size_t width() const;
@@ -221,10 +221,10 @@ public:
     size_t width() const;
     size_t height() const;
 
-    // Захват очередного кадра (I420 при use_yuv=true, иначе BGRA).
+    // Capture the next frame (I420 when use_yuv=true, otherwise BGRA).
     FrameView frame(uint32_t timeout_ms);
 
-    // Windows DXGI/GDI совместимость (no-op на Linux/macOS).
+    // Windows DXGI/GDI compatibility (no-op on Linux/macOS).
     bool is_gdi() const;
     bool set_gdi();
     void cancel_gdi();

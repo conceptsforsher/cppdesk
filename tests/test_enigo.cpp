@@ -1,4 +1,4 @@
-// test_enigo.cpp — тесты для libs/enigo, захвата курсора X11/XFixes и input_service (step 18).
+// test_enigo.cpp — tests for libs/enigo, X11/XFixes cursor capture, and input_service (step 18).
 #include <rustdesk/connection.hpp>
 #include <rustdesk/input_service.hpp>
 #include <rustdesk/platform.hpp>
@@ -171,9 +171,9 @@ void test_xvfb_live_input_and_cursor() {
     }
     REQUIRE(ready);
 
-    // 1. Проверяем реальное перемещение мыши через Enigo -> libxdo -> Xvfb!
-    // xdo_move_mouse вызывает XFlush на отдельном X11-сокете, поэтому ждём
-    // доставки события на X-сервер при чтении через отдельный X11-сокет get_cursor_pos().
+    // 1. Verify real mouse movement via Enigo -> libxdo -> Xvfb!
+    // xdo_move_mouse calls XFlush on a separate X11 socket, so wait for
+    // event delivery to the X server when reading via a separate X11 socket in get_cursor_pos().
     auto wait_pos = [](int32_t ex, int32_t ey) {
         std::optional<std::pair<int32_t, int32_t>> pos;
         for (int i = 0; i < 50; ++i) {
@@ -203,13 +203,13 @@ void test_xvfb_live_input_and_cursor() {
     REQUIRE(pos.has_value());
     REQUIRE(pos->first == 133 && pos->second == 80);
 
-    // 2. Проверяем input_service::handle_mouse + new_pos() сервис!
+    // 2. Verify input_service::handle_mouse + new_pos() service!
     auto pos_svc = rustdesk::input_service::new_pos();
     auto q = std::make_shared<rustdesk::ConnQueue>();
     rustdesk::ConnInner sub{42, q};
     pos_svc.on_subscribe(sub);
 
-    // Двигаем мышь от соединения #7 (не #42, чтобы #42 получил CursorPosition).
+    // Move the mouse from connection #7 (not #42, so #42 receives CursorPosition).
     hbb::MouseEvent me;
     me.set_mask(0);  // move
     me.set_x(55);
@@ -230,7 +230,7 @@ void test_xvfb_live_input_and_cursor() {
     pos_svc.join();
     REQUIRE(saw_pos);
 
-    // 3. Проверяем get_cursor / get_cursor_data и new_cursor() сервис на Xvfb.
+    // 3. Verify get_cursor / get_cursor_data and the new_cursor() service on Xvfb.
     auto cur_svc = rustdesk::input_service::new_cursor();
     auto cq = std::make_shared<rustdesk::ConnQueue>();
     cur_svc.on_subscribe(rustdesk::ConnInner{99, cq});
@@ -245,7 +245,7 @@ void test_xvfb_live_input_and_cursor() {
         REQUIRE(cd.colors().size() == static_cast<size_t>(cd.width() * cd.height() * 4));
     }
 
-    // 4. Проверяем key_down / get_key_state / key_up для Shift.
+    // 4. Verify key_down / get_key_state / key_up for Shift.
     en.key_down(enigo::Key{enigo::KeyKind::Shift});
     bool shift_down = false;
     for (int i = 0; i < 20 && !shift_down; ++i) {

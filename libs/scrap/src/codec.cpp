@@ -1,4 +1,4 @@
-// codec.cpp — перевод libs/scrap/src/common/codec.rs (libvpx VP8/VP9).
+// codec.cpp — port of libs/scrap/src/common/codec.rs (libvpx VP8/VP9).
 #include <scrap/scrap.hpp>
 
 #include <vpx/vp8cx.h>

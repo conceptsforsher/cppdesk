@@ -1,10 +1,10 @@
-// cli.hpp — перевод src/cli.rs и разбора аргументов --port-forward из src/main.rs
-// (step 16, часть 13 d1013487).
+// cli.hpp — translation of src/cli.rs and --port-forward argument parsing from src/main.rs
+// (step 16, part 13 d1013487).
 //
-// Предоставляет терминальную реализацию client::Interface (cli::Session),
-// безопасный ввод пароля без эха (read_password_from_tty, аналог rpassword),
-// разбор строки remote-id:local-port:remote-port[:remote-host] и запуск
-// одиночного проброса порта start_one_port_forward.
+// Provides the terminal implementation of client::Interface (cli::Session),
+// echo-free password input (read_password_from_tty, rpassword equivalent),
+// parsing of remote-id:local-port:remote-port[:remote-host], and starting a
+// single port forward start_one_port_forward.
 
 #pragma once
 
@@ -22,10 +22,10 @@ namespace rustdesk::cli {
 
 using PasswordPrompt = std::function<std::string(const std::string& prompt)>;
 
-// Чтение пароля с терминала без отображения символов (rpassword parity).
+// Read a password from the terminal without echoing characters (rpassword parity).
 std::string read_password_from_tty(const std::string& prompt);
 
-// Разобранные параметры CLI-флага -p / --port-forward.
+// Parsed parameters of the -p / --port-forward CLI flag.
 struct PortForwardOptions {
     std::string remote_id;
     int32_t local_port = 0;
@@ -33,12 +33,12 @@ struct PortForwardOptions {
     int32_t remote_port = 0;
 };
 
-// Формат: remote-id:local-port:remote-port[:remote-host].
-// При ошибке возвращает nullopt и записывает текст сообщения в error_out.
+// Format: remote-id:local-port:remote-port[:remote-host].
+// On error, returns nullopt and writes the error message to error_out.
 std::optional<PortForwardOptions> parse_port_forward_arg(const std::string& spec,
                                                          std::string* error_out = nullptr);
 
-// CLI-сессия (upstream cli::Session), реализующая client::Interface.
+// CLI session (upstream cli::Session) implementing client::Interface.
 class Session : public Interface {
 public:
     static std::shared_ptr<Session> create(const std::string& id,
@@ -68,7 +68,7 @@ private:
     PasswordPrompt prompt_fn_;
 };
 
-// Запуск проброса одного порта (upstream cli::start_one_port_forward).
+// Start forwarding a single port (upstream cli::start_one_port_forward).
 void start_one_port_forward(const std::string& id, int32_t port, const std::string& remote_host,
                             int32_t remote_port);
 

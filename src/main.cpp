@@ -1,16 +1,16 @@
-// main.cpp — полная точка входа cppdesk (перевод src/main.rs, step 22, часть 19 d1013487).
+// main.cpp — complete cppdesk entry point (translation of src/main.rs, step 22, part 19 d1013487).
 //
-// Поддерживает все режимы работы RustDesk 1.1.2:
-//   --version                 печать версии и выход
-//   --service                 супервизор системного сервиса (platform::start_os_service)
-//   --server / -s             серверный демон (start_server(true, true))
-//   --import-config <path>    импорт конфигурации
-//   --remove <path>           отложенное удаление файла после обновления
+// Supports all RustDesk 1.1.2 operating modes:
+//   --version                 print version and exit
+//   --service                 system service supervisor (platform::start_os_service)
+//   --server / -s             server daemon (start_server(true, true))
+//   --import-config <path>    import configuration
+//   --remove <path>           deferred file removal after update
 //   --uninstall / --update / --reinstall  (Windows)
-//   -p <id:local:remote[:host]>           CLI проброс портов (cli::start_one_port_forward)
-//   --cm                      окно менеджера подключений
+//   -p <id:local:remote[:host]>           CLI port forwarding (cli::start_one_port_forward)
+//   --cm                      connection manager window
 //   --connect / --file-transfer / --port-forward / --rdp / --play / --install / --tray
-//   (без аргументов)          запуск фонового сервера + главного окна GTK3
+//   (no arguments)            start background server + main GTK3 window
 
 #include <rustdesk/cli.hpp>
 #include <rustdesk/common.hpp>

@@ -1,8 +1,8 @@
-// clipboard.hpp — системный буфер обмена (copypasta::ClipboardContext parity, step 20).
+// clipboard.hpp — system clipboard (copypasta::ClipboardContext parity, step 20).
 //
-// На Linux использует протокол ICCCM X11 CLIPBOARD (Xlib + фоновый поток-владелец
-// выделения с поддержкой TARGETS/UTF8_STRING/STRING/INCR). На Windows — Win32
-// Clipboard (CF_UNICODETEXT), на macOS — pbcopy/pbpaste.
+// On Linux, uses the ICCCM X11 CLIPBOARD protocol (Xlib + a background selection owner
+// thread supporting TARGETS/UTF8_STRING/STRING/INCR). On Windows — Win32
+// Clipboard (CF_UNICODETEXT), on macOS — pbcopy/pbpaste.
 #pragma once
 
 #include <memory>
@@ -11,7 +11,7 @@
 
 namespace rustdesk {
 
-// Общее состояние последнего содержимого буфера (Arc<Mutex<String>> parity).
+// Shared state of the last clipboard content (Arc<Mutex<String>> parity).
 struct ClipboardState {
     std::mutex mutex;
     std::string content;
@@ -19,8 +19,8 @@ struct ClipboardState {
 
 class ClipboardContext {
 public:
-    // Создаёт контекст доступа к системному буферу обмена; бросает std::runtime_error,
-    // если графический дисплей недоступен (например, нет DISPLAY на Linux).
+    // Creates a system clipboard access context; throws std::runtime_error
+    // if no graphical display is available (e.g., no DISPLAY on Linux).
     static ClipboardContext create();
 
     ~ClipboardContext();
@@ -32,7 +32,7 @@ public:
     std::string get_contents();
     void set_contents(const std::string& text);
 
-    // Останавливает фоновый X11-поток владельца буфера (полезно в тестах до остановки Xvfb).
+    // Stops the background X11 clipboard owner thread (useful in tests before stopping Xvfb).
     static void shutdown_owner();
 
 private:

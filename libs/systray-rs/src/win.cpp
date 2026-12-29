@@ -1,4 +1,4 @@
-// win.cpp — Win32 реализация системного трея (libs/systray-rs/src/api/win32/mod.rs).
+// win.cpp — Win32 implementation of the system tray (libs/systray-rs/src/api/win32/mod.rs).
 #include <systray/systray.hpp>
 
 #if defined(_WIN32)

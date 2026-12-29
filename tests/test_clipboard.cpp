@@ -1,5 +1,5 @@
-// test_clipboard.cpp — тесты для ClipboardContext (X11 ICCCM), check_clipboard,
-// update_clipboard и clipboard_service (step 20).
+// test_clipboard.cpp — tests for ClipboardContext (X11 ICCCM), check_clipboard,
+// update_clipboard, and clipboard_service (step 20).
 #include <rustdesk/clipboard.hpp>
 #include <rustdesk/clipboard_service.hpp>
 #include <rustdesk/common.hpp>
@@ -50,7 +50,7 @@ void test_headless_clipboard() {
     }
     REQUIRE(threw);
 
-    // update_clipboard в headless-режиме безопасно игнорирует запись и не меняет CONTENT.
+    // update_clipboard in headless mode safely ignores the write and leaves CONTENT unchanged.
     {
         std::lock_guard<std::mutex> lock(rustdesk::content_lock());
         rustdesk::shared_content() = "unchanged";
@@ -64,7 +64,7 @@ void test_headless_clipboard() {
         REQUIRE(rustdesk::shared_content() == "unchanged");
     }
 
-    // Невалидный UTF-8 отклоняется до обращения к ClipboardContext.
+    // Invalid UTF-8 is rejected before accessing ClipboardContext.
     hbb::Clipboard bad;
     bad.set_compress(false);
     bad.set_content("\xFF\xFE\xFD");
@@ -126,22 +126,22 @@ void test_xvfb_live_clipboard() {
     }
     REQUIRE(ctx.has_value());
 
-    // 1. Базовый UTF-8 round-trip через ICCCM X11 CLIPBOARD (UTF8_STRING).
+    // 1. Basic UTF-8 round-trip through ICCCM X11 CLIPBOARD (UTF8_STRING).
     const std::string utf8_text = "hello rustdesk — Привет мир!";
     ctx->set_contents(utf8_text);
     REQUIRE(ctx->get_contents() == utf8_text);
 
-    // 2. check_clipboard: дедупликация и автоматическое сжатие zstd.
+    // 2. check_clipboard: deduplication and automatic zstd compression.
     auto client_old = std::make_shared<rustdesk::ClipboardState>();
     auto msg1 = rustdesk::check_clipboard(*ctx, client_old);
     REQUIRE(msg1.has_value());
     REQUIRE(msg1->union_case() == hbb::Message::kClipboard);
     REQUIRE(!msg1->clipboard().compress());
     REQUIRE(msg1->clipboard().content() == utf8_text);
-    // Повторное чтение без изменений даёт nullopt.
+    // Re-reading without changes returns nullopt.
     REQUIRE(!rustdesk::check_clipboard(*ctx, client_old).has_value());
 
-    // Большая повторяющаяся строка должна сжиматься zstd.
+    // A large repeating string must be compressed with zstd.
     const std::string big_text(4096, 'A');
     ctx->set_contents(big_text);
     auto msg_big = rustdesk::check_clipboard(*ctx, client_old);
@@ -149,7 +149,7 @@ void test_xvfb_live_clipboard() {
     REQUIRE(msg_big->clipboard().compress());
     REQUIRE(msg_big->clipboard().content().size() < big_text.size());
 
-    // 3. update_clipboard распаковывает zstd, пишет в системный буфер и обновляет old.
+    // 3. update_clipboard decompresses zstd, writes to the system clipboard, and updates old.
     ctx->set_contents("temporary");
     REQUIRE(ctx->get_contents() == "temporary");
     auto target_old = std::make_shared<rustdesk::ClipboardState>();
@@ -160,8 +160,8 @@ void test_xvfb_live_clipboard() {
         REQUIRE(target_old->content == big_text);
     }
 
-    // 4. Живой clipboard_service::create(): игнорирует начальное значение,
-    //    но рассылает последующее обновление подписчикам.
+    // 4. Live clipboard_service::create(): ignores the initial value
+    //    but broadcasts subsequent updates to subscribers.
     {
         std::lock_guard<std::mutex> lock(rustdesk::content_lock());
         rustdesk::shared_content().clear();
@@ -171,11 +171,11 @@ void test_xvfb_live_clipboard() {
     auto q = std::make_shared<rustdesk::ConnQueue>();
     svc.on_subscribe(rustdesk::ConnInner{11, q});
 
-    // Ждём первый тик сервиса (333 мс), который пометит initialized = true.
+    // Wait for the first service tick (333 ms), which marks initialized = true.
     std::this_thread::sleep_for(std::chrono::milliseconds(500));
     REQUIRE(!q->wait_receive(50).has_value());
 
-    // Меняем буфер обмена — сервис должен прислать Message::Clipboard.
+    // Change the clipboard — the service must send Message::Clipboard.
     const std::string live_update = "live-clipboard-from-host-2026";
     ctx->set_contents(live_update);
 

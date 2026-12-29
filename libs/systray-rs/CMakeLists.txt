@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
-# libs/systray-rs — C++20 перевод libs/systray-rs из rustdesk/rustdesk@d1013487
-# (системный трей: GTK3 на Linux, Shell_NotifyIconW на Windows, Cocoa на macOS).
+# libs/systray-rs — C++20 port of libs/systray-rs from rustdesk/rustdesk@d1013487
+# (system tray: GTK3 on Linux, Shell_NotifyIconW on Windows, Cocoa on macOS).
 
 set(SYSTRAY_SOURCES
     src/systray.cpp

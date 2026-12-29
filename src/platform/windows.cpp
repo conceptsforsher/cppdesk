@@ -1,4 +1,4 @@
-// windows.cpp — перевод src/platform/windows.rs (Win32 курсор, сервис, установка, ввод).
+// windows.cpp — translation of src/platform/windows.rs (Win32 cursor, service, installation, input).
 #include <rustdesk/platform.hpp>
 
 #if defined(_WIN32)

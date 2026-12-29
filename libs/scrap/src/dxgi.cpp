@@ -1,4 +1,4 @@
-// dxgi.cpp — перевод libs/scrap/src/dxgi/{mod,gdi}.rs для Windows (DXGI + GDI).
+// dxgi.cpp — port of libs/scrap/src/dxgi/{mod,gdi}.rs for Windows (DXGI + GDI).
 #ifdef _WIN32
 
 #include <scrap/scrap.hpp>

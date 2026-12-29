@@ -1,4 +1,4 @@
-// macos.cpp — перевод src/ui/macos.rs (строка меню macOS и делегат NSApplication).
+// macos.cpp — translation of src/ui/macos.rs (macOS menu bar and NSApplication delegate).
 #include <rustdesk/ui.hpp>
 
 #if defined(__APPLE__)
@@ -23,7 +23,7 @@ std::function<void()>& macos_awake_cb() {
 }  // namespace
 
 void macos_make_menubar() {
-    // На macOS меню приложения инициализируется нативным AppKit-делегатом.
+    // On macOS, the application menu is initialized by the native AppKit delegate.
 }
 
 }  // namespace rustdesk::ui

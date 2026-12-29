@@ -1,5 +1,5 @@
-// ui_remote.hpp — перевод src/ui/remote.rs (контроллер удалённого рабочего стола,
-// передачи файлов и проброса портов, step 22).
+// ui_remote.hpp — translation of src/ui/remote.rs (remote desktop, file transfer,
+// and port forwarding controller, step 22).
 #pragma once
 
 #include <rustdesk/client.hpp>
@@ -34,10 +34,10 @@ struct CursorImage {
     int32_t hoty = 0;
     int32_t width = 0;
     int32_t height = 0;
-    std::vector<uint8_t> rgba;  // Распакованные RGBA-пиксели (4 байта/пиксель)
+    std::vector<uint8_t> rgba;  // Unpacked RGBA pixels (4 bytes/pixel)
 };
 
-// Абстрактный интерфейс отображения удалённой сессии (GTK3+Cairo или тестовый mock).
+// Abstract view interface for the remote session (GTK3+Cairo or test mock).
 class RemoteView {
 public:
     virtual ~RemoteView() = default;
@@ -65,7 +65,7 @@ public:
     virtual void confirm_delete_files(int32_t id, int32_t file_num, const std::string& name) = 0;
 };
 
-// Контроллер удалённой сессии (src/ui/remote.rs::Handler parity).
+// Remote session controller (src/ui/remote.rs::Handler parity).
 class RemoteHandler : public Interface, public std::enable_shared_from_this<RemoteHandler> {
 public:
     static std::shared_ptr<RemoteHandler> create(std::string cmd, std::string id,
@@ -77,11 +77,11 @@ public:
     void set_view(std::shared_ptr<RemoteView> view);
     std::shared_ptr<RemoteView> view() const;
 
-    // Управление циклом соединения.
+    // Connection loop control.
     void reconnect();
     void disconnect();
 
-    // Прямой запуск io_loop поверх уже открытого TcpFramedStream (удобно для e2e-тестов).
+    // Directly run io_loop over an already open TcpFramedStream (convenient for e2e tests).
     void run_with_stream(hbb_common::TcpFramedStream stream, bool direct,
                          bool enable_clipboard = true);
 
@@ -95,7 +95,7 @@ public:
                               hbb_common::TcpFramedStream& peer) override;
     void handle_test_delay(const hbb::TestDelay& t, hbb_common::TcpFramedStream& peer) override;
 
-    // Методы UI (src/ui/remote.rs dispatch_script_call parity).
+    // UI methods (src/ui/remote.rs dispatch_script_call parity).
     const std::string& get_id() const { return id_; }
     const std::vector<std::string>& get_args() const { return args_; }
     hbb_common::PeerInfoSerde get_default_pi() const;
@@ -160,7 +160,7 @@ public:
     void on_error(const std::string& err);
     void send_data(Data data);
 
-    // Внутренние хелперы для Remote-цикла.
+    // Internal helpers for the Remote loop.
     void notify_cursor_data(const hbb::CursorData& cd);
     void notify_cursor_id(uint64_t id);
     void notify_cursor_position(const hbb::CursorPosition& cp);

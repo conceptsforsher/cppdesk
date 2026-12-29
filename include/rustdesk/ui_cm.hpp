@@ -1,4 +1,4 @@
-// ui_cm.hpp — перевод src/ui/cm.rs (менеджер входящих подключений, _cm и _pa IPC, step 22).
+// ui_cm.hpp — translation of src/ui/cm.rs (incoming connection manager, _cm and _pa IPC, step 22).
 #pragma once
 
 #include <rustdesk/ipc.hpp>
@@ -18,7 +18,7 @@
 
 namespace rustdesk::ui {
 
-// Абстрактный интерфейс отображения менеджера подключений (GTK3 или тестовый mock).
+// Abstract view interface for the connection manager (GTK3 or test mock).
 class CmView {
 public:
     virtual ~CmView() = default;
@@ -31,7 +31,7 @@ public:
     virtual void awake() {}
 };
 
-// Контроллер ConnectionManager (src/ui/cm.rs parity).
+// ConnectionManager controller (src/ui/cm.rs parity).
 class ConnectionManager : public std::enable_shared_from_this<ConnectionManager> {
 public:
     static std::shared_ptr<ConnectionManager> create(std::shared_ptr<CmView> view = nullptr);
@@ -40,12 +40,12 @@ public:
 
     void set_view(std::shared_ptr<CmView> view);
 
-    // Запускает IPC-слушатель (по умолчанию "_cm") и на Linux поток захвата аудио "_pa".
+    // Starts the IPC listener ("_cm" by default) and, on Linux, the "_pa" audio capture thread.
     void start_background(const std::string& cm_postfix = "_cm", bool enable_pa = true,
                           const std::string& pa_postfix = "_pa");
     void stop();
 
-    // Методы UI-управления (cm.rs dispatch_script_call parity).
+    // UI control methods (cm.rs dispatch_script_call parity).
     std::string get_icon() const;
     void check_click_time(int32_t id);
     void switch_permission(int32_t id, const std::string& name, bool enabled);
@@ -54,7 +54,7 @@ public:
     void authorize(int32_t id);
     void exit_app();
 
-    // Обслуживание одного IPC-клиента (публично для тестов и внутреннего цикла).
+    // Serve a single IPC client (public for tests and the internal loop).
     void serve_ipc_client(ipc::Connection stream);
 
 private:

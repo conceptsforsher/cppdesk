@@ -1,7 +1,7 @@
-// video_service.hpp — полный перевод src/server/video_service.rs (step 17, часть 14 d1013487).
+// video_service.hpp — full translation of src/server/video_service.rs (step 17, part 14 d1013487).
 //
-// Использует libs/scrap (Display::all, Capturer, Encoder VP9) и CRC32-дедупликацию
-// кадров для потоковой передачи видеопотока всем подписанным клиентам.
+// Uses libs/scrap (Display::all, Capturer, Encoder VP9) and CRC32 frame
+// deduplication to stream video to all subscribed clients.
 
 #pragma once
 
@@ -22,23 +22,23 @@ inline constexpr char kName[] = "video";
 
 GenericService create();
 
-// (индекс текущего дисплея, список дисплеев). Бросает исключение, если Display::all() падает.
+// (current display index, display list). Throws an exception if Display::all() fails.
 std::pair<size_t, std::vector<hbb::DisplayInfo>> get_displays();
 void switch_display(int32_t i);
-void refresh();  // SWITCH = true: перезапуск цикла захвата и рассылка SwitchDisplay
+void refresh();  // SWITCH = true: restart capture loop and broadcast SwitchDisplay
 void switch_to_primary();
 
-// latency <= 0 удаляет запись для соединения.
+// latency <= 0 removes the entry for the connection.
 void update_test_latency(int32_t id, int64_t latency);
 void update_internal_latency(int32_t id, int64_t latency);
-int64_t get_latency();  // максимальная внутренняя задержка, 0 если пусто
+int64_t get_latency();  // maximum internal latency, 0 if empty
 void update_image_quality(int32_t id, std::optional<int32_t> q);
 
-// Вспомогательные функции (в upstream приватные; открыты для тестов).
+// Helper functions (private upstream; exposed for tests).
 int32_t convert_quality(int32_t q);
-int32_t get_image_quality();  // минимум по соединениям, иначе Balanced
+int32_t get_image_quality();  // minimum across connections, otherwise Balanced
 std::tuple<uint32_t, uint32_t, uint32_t, int32_t> get_quality(size_t w, size_t h, int32_t q);
-size_t current_display();     // *CURRENT_DISPLAY (SIZE_MAX = "выбрать первичный")
+size_t current_display();     // *CURRENT_DISPLAY (SIZE_MAX = "choose primary")
 bool switch_pending();        // *SWITCH
 
 }  // namespace rustdesk::video_service

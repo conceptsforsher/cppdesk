@@ -1,4 +1,4 @@
-// audio_service.cpp — полная реализация src/server/audio_service.rs (step 19).
+// audio_service.cpp — full implementation of src/server/audio_service.rs (step 19).
 #include <rustdesk/audio_service.hpp>
 
 #include <rustdesk/common.hpp>
@@ -91,7 +91,7 @@ void run_pa(GenericService sp) {
 
 #else
 
-// На Windows/macOS loopback-захват реализуется через WASAPI/CoreAudio.
+// On Windows/macOS, loopback capture is implemented via WASAPI/CoreAudio.
 struct StubAudioState {
     void reset() {}
 };

@@ -1,12 +1,20 @@
-# cppdesk — step-by-step C++ translation of RustDesk
+# cppdesk — C++20 translation of RustDesk
 
-Line-for-line C++20 translation of [rustdesk/rustdesk](https://github.com/rustdesk/rustdesk),
-replayed commit-by-commit along upstream `master`, starting from the first
-commit. Each upstream commit becomes one step here; frozen, standalone
-snapshots live under `examples/NN_<short-hash>_<slug>/`.
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](LICENSE)
 
-Method mirrors the `stepbystep` branch of `progressive-server`
-(one upstream commit ≈ one step + one snapshot).
+Complete C++20 translation of [rustdesk/rustdesk](https://github.com/rustdesk/rustdesk),
+licensed under **AGPL-3.0-only** (matching upstream RustDesk; see [`LICENSE`](LICENSE)).
+
+The repository maintains two tracks built and tested continuously in GitHub Actions CI:
+
+1. **Modern track ([`modern/`](modern/), [MODERN.md](MODERN.md))**: Full C++20 translation
+   of present-day RustDesk **v1.5.5** (`8cf22665d2fa4023bfb2f04767f30cfae449d244`, with
+   `libs/hbb_common@4aa4ed26519b15ede45ca3fa5b955c687b4cd3ae`), targeting complete feature
+   parity and comparable codebase size.
+2. **Historical step-by-step track (root + `examples/01..22_*`, [PARITY.md](PARITY.md))**:
+   Completed commit-by-commit translation of RustDesk **v1.1.2** (`d1013487`, 25,267 authored
+   LOC + 7,987 test LOC, 27/27 CTest suites), with frozen standalone snapshots under
+   `examples/NN_<short-hash>_<slug>/`.
 
 ## Status
 

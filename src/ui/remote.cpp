@@ -1,5 +1,5 @@
-// remote.cpp — полная реализация src/ui/remote.rs (контроллер удалённой сессии,
-// io_loop, буфер обмена, видео/аудио, передача файлов, чат и проброс портов).
+// remote.cpp — full implementation of src/ui/remote.rs (remote session controller,
+// io_loop, clipboard, video/audio, file transfer, chat, and port forwarding).
 #include <rustdesk/ui_remote.hpp>
 
 #include <rustdesk/common.hpp>
@@ -676,7 +676,7 @@ void RemoteHandler::notify_display(int32_t x, int32_t y, int32_t w, int32_t h) {
     if (auto v = view()) v->set_display(x, y, w, h);
 }
 
-// --- Главные циклы IO (port_forward + Remote::io_loop) ------------------------
+// --- Main IO loops (port_forward + Remote::io_loop) ---------------------------
 
 void RemoteHandler::run_port_forward_loop(hbb_common::mpsc::UnboundedSender<Data> sender,
                                           hbb_common::mpsc::UnboundedReceiver<Data> receiver) {
@@ -804,13 +804,13 @@ void RemoteHandler::run_remote_session(hbb_common::TcpFramedStream peer, bool di
     auto perm_keyboard = std::make_shared<std::atomic<bool>>(true);
     bool first_frame = false;
 
-    // Поток опроса клиентского буфера обмена (Remote::start_clipboard parity).
+    // Client clipboard polling thread (Remote::start_clipboard parity).
     auto stop_cb = std::make_shared<std::atomic<bool>>(false);
     std::thread cb_thread;
     if (enable_clipboard && !is_file_transfer()) {
         try {
             auto ctx = std::make_shared<ClipboardContext>(ClipboardContext::create());
-            // Игнорируем исходное содержимое буфера до запуска сессии.
+            // Ignore initial clipboard content prior to session start.
             (void)check_clipboard(*ctx, old_clipboard);
             auto lc_ref = lc_;
             cb_thread = std::thread([ctx, old_clipboard, sender, perm_clipboard, perm_keyboard,

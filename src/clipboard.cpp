@@ -1,4 +1,4 @@
-// clipboard.cpp — реализация системного буфера обмена (Linux X11 / Win32 / macOS).
+// clipboard.cpp — system clipboard implementation (Linux X11 / Win32 / macOS).
 #include <rustdesk/clipboard.hpp>
 
 #include <atomic>
@@ -30,9 +30,9 @@ namespace {
 
 constexpr unsigned long kXNone = 0UL;
 
-// Фоновый поток-владелец X11-выделения CLIPBOARD (аналог x11-clipboard / copypasta).
-// Нужен потому, что в X11 данные хранятся у окна-владельца, а update_clipboard()
-// создаёт временный ClipboardContext и сразу его уничтожает.
+// Background thread owning the X11 CLIPBOARD selection (x11-clipboard / copypasta equivalent).
+// Needed because in X11 data is stored in the owner window, whereas update_clipboard()
+// creates a temporary ClipboardContext and immediately destroys it.
 class X11SelectionOwner {
 public:
     static X11SelectionOwner& instance() {
@@ -199,7 +199,7 @@ private:
                 continue;
             }
             if ((pfds[0].revents & (POLLHUP | POLLERR | POLLNVAL)) != 0) {
-                // X-сервер закрылся — завершаем поток без вызова XCloseDisplay.
+                // X server closed — terminate the thread without calling XCloseDisplay.
                 std::lock_guard<std::mutex> lock(mu_);
                 running_ = false;
                 cv_.notify_all();

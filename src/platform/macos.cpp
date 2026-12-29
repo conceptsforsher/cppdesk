@@ -1,4 +1,4 @@
-// macos.cpp — перевод src/platform/macos.rs (CoreGraphics / Accessibility / launchctl).
+// macos.cpp — translation of src/platform/macos.rs (CoreGraphics / Accessibility / launchctl).
 #include <rustdesk/platform.hpp>
 
 #if defined(__APPLE__)

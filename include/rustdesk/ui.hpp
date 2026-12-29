@@ -1,4 +1,4 @@
-// ui.hpp — перевод src/ui.rs (контроллер главного окна, трея и дочерних сессий, step 22).
+// ui.hpp — translation of src/ui.rs (main window, tray, and child session controller, step 22).
 #pragma once
 
 #include <hbb_common/config.hpp>
@@ -20,7 +20,7 @@ namespace rustdesk::ui {
 struct ChildsState {
     std::mutex mutex;
     bool updated = false;
-    // Ключ: id + '\0' + remote_type; значение: pid дочернего процесса.
+    // Key: id + '\0' + remote_type; value: child process pid.
     std::unordered_map<std::string, intptr_t> children;
 };
 using ChildsPtr = std::shared_ptr<ChildsState>;
@@ -36,7 +36,7 @@ struct OptionsState {
     std::unordered_map<std::string, std::string> options;
 };
 
-// Контроллер главного окна и окна установки (struct UI parity в src/ui.rs).
+// Controller for the main and installation windows (struct UI parity in src/ui.rs).
 class UI {
 public:
     explicit UI(ChildsPtr childs, bool start_status_poll = true);
@@ -67,7 +67,7 @@ public:
     void save_size(int32_t x, int32_t y, int32_t w, int32_t h);
     hbb_common::Size get_size() const;
     std::pair<int32_t, bool> get_connect_status() const;
-    // Каждый элемент: (id, username, hostname, platform).
+    // Each entry: (id, username, hostname, platform).
     std::vector<std::tuple<std::string, std::string, std::string, std::string>>
     get_recent_sessions() const;
     std::string get_icon() const;
@@ -94,16 +94,16 @@ private:
     std::thread status_thread_;
 };
 
-// Фоновая очистка завершившихся дочерних процессов (check_zombie parity).
+// Background cleanup of exited child processes (check_zombie parity).
 void check_zombie(ChildsPtr childs, std::shared_ptr<std::atomic<bool>> stop);
 
-// Список системных источников звука (get_sound_inputs parity).
+// List of system audio input sources (get_sound_inputs parity).
 std::vector<std::string> get_sound_inputs();
 
-// Запуск иконки системного трея (--tray, start_tray parity).
+// Start the system tray icon (--tray, start_tray parity).
 void start_tray();
 
-// Точка входа графического интерфейса (src/ui.rs::start parity).
+// Graphical interface entry point (src/ui.rs::start parity).
 void start(std::vector<std::string>& args);
 
 #if defined(__APPLE__)

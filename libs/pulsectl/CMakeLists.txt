@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
-# libs/pulsectl — C++20 перевод libs/pulsectl из rustdesk/rustdesk@d1013487
-# поверх системных библиотек libpulse и libpulse-simple (на Linux).
+# libs/pulsectl — C++20 port of libs/pulsectl from rustdesk/rustdesk@d1013487
+# built on top of system libraries libpulse and libpulse-simple (on Linux).
 
 add_library(pulsectl STATIC src/pulsectl.cpp)
 target_include_directories(pulsectl PUBLIC include)

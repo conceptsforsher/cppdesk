@@ -75,23 +75,23 @@ cppdesk_app_test(test_platform)
 # and as a re-exec'd `--cm` child for start_ipc's spawn path), port
 # forwarding to a local echo server, and the login-failure limits.
 cppdesk_app_test(test_connection)
-# src/port_forward.rs + src/cli.rs: разбор аргументов, CLI-сессия и сквозной
-# проброс TCP-туннеля через реальный rustdesk::Server и Connection::start.
+# src/port_forward.rs + src/cli.rs: argument parsing, CLI session, and end-to-end
+# TCP tunnel forwarding through a real rustdesk::Server and Connection::start.
 cppdesk_app_test(test_port_forward)
-# libs/scrap + video_service::run + client::VideoHandler: конвертация цветов,
-# кодирование/декодирование VP9, отказ без DISPLAY и живой захват X11 (Xvfb).
+# libs/scrap + video_service::run + client::VideoHandler: color conversion,
+# VP9 encoding/decoding, headless failure without DISPLAY, and live X11 capture (Xvfb).
 cppdesk_app_test(test_scrap)
-# libs/enigo + X11/XFixes курсор + input_service: DSL-парсер, headless-режим,
-# живое перемещение мыши, ввод клавиш и сервисы new_pos/new_cursor под Xvfb.
+# libs/enigo + X11/XFixes cursor + input_service: DSL parser, headless mode,
+# live mouse movement, key input, and new_pos/new_cursor services under Xvfb.
 cppdesk_app_test(test_enigo)
 # libs/magnum-opus + libs/pulsectl + resample_channels + audio_service + AudioHandler:
-# upstream-тесты opus, ресемплинг и сквозной поток PCM -> _pa IPC -> Opus -> AudioHandler.
+# upstream opus tests, resampling, and end-to-end PCM -> _pa IPC -> Opus -> AudioHandler stream.
 cppdesk_app_test(test_audio)
 # ClipboardContext (X11 ICCCM) + check_clipboard/update_clipboard + clipboard_service:
-# headless-отказ, сжатие zstd, раундтрип UTF-8 и живой сервис под Xvfb.
+# headless failure, zstd compression, UTF-8 round-trip, and live service under Xvfb.
 cppdesk_app_test(test_clipboard)
-# libs/systray-rs: GTK3 системный трей (headless-отказ, меню, таймер и события под Xvfb).
+# libs/systray-rs: GTK3 system tray (headless failure, menu, timer, and events under Xvfb).
 cppdesk_app_test(test_systray)
-# src/ui/{ui,cm,remote,gtk_ui}.cpp + src/main.cpp: контроллер UI, ConnectionManager _cm IPC + FS,
-# сквозной RemoteHandler/io_loop (VP9/курсор/чат/файлы) и живые GTK3+Cairo окна под Xvfb.
+# src/ui/{ui,cm,remote,gtk_ui}.cpp + src/main.cpp: UI controller, ConnectionManager _cm IPC + FS,
+# end-to-end RemoteHandler/io_loop (VP9/cursor/chat/files), and live GTK3+Cairo windows under Xvfb.
 cppdesk_app_test(test_ui)
