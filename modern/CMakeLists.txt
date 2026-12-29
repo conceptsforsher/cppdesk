@@ -111,6 +111,15 @@ add_library(base_modern STATIC
 )
 target_link_libraries(base_modern PUBLIC hbb_common_modern)
 
+# --- Workspace libraries ----------------------------------------------------
+add_subdirectory(libs/magnum-opus)
+add_subdirectory(libs/pulsectl)
+add_subdirectory(libs/parity-tokio-ipc)
+add_subdirectory(libs/systray-rs)
+add_subdirectory(libs/enigo)
+
+find_package(CURL REQUIRED)
+
 # --- rustdesk_lang_modern (54 locales) --------------------------------------
 add_subdirectory(src/lang)
 
@@ -118,8 +127,18 @@ add_subdirectory(src/lang)
 add_library(rustdesk_core_modern STATIC
     libs/rustdesk/src/common.cpp
     libs/rustdesk/src/custom_server.cpp
+    src/auth_2fa.cpp
+    src/update_hash.cpp
+    src/update_metadata.cpp
+    src/updater.cpp
+    src/audio_resampler.cpp
+    src/lan.cpp
+    src/kcp_stream.cpp
 )
-target_link_libraries(rustdesk_core_modern PUBLIC base_modern rustdesk_lang_modern)
+target_link_libraries(rustdesk_core_modern
+    PUBLIC base_modern rustdesk_lang_modern
+           magnum_opus pulsectl parity_tokio_ipc systray enigo
+    PRIVATE CURL::libcurl ${SODIUM_LIBRARY})
 
 # --- Tests ------------------------------------------------------------------
 include(CTest)
@@ -150,3 +169,6 @@ cppdesk_modern_test(test_base_platform_modern tests/test_base_platform.cpp base_
 cppdesk_modern_test(test_lang_modern tests/test_lang.cpp rustdesk_lang_modern)
 cppdesk_modern_test(test_common_modern tests/test_common_modern.cpp rustdesk_core_modern)
 cppdesk_modern_test(test_custom_server_modern tests/test_custom_server.cpp rustdesk_core_modern)
+cppdesk_modern_test(test_core_utils_modern tests/test_core_utils.cpp rustdesk_core_modern)
+cppdesk_modern_test(test_updater_modern tests/test_updater.cpp rustdesk_core_modern ${SODIUM_LIBRARY})
+cppdesk_modern_test(test_modern_libs tests/test_modern_libs.cpp rustdesk_core_modern)
