@@ -10,6 +10,7 @@
 #include <hbb_common/tcp.hpp>
 #include <hbb_common/tls.hpp>
 #include <hbb_common/tls_verifier.hpp>
+#include <hbb_common/transport_ext.hpp>
 
 #include <openssl/err.h>
 #include <openssl/evp.h>
@@ -1110,6 +1111,7 @@ WsFramedStream::WsFramedStream(WsFramedStream&& other) noexcept
       is_client_(other.is_client_),
       local_addr_(std::move(other.local_addr_)),
       encrypt_key_(std::move(other.encrypt_key_)),
+      decrypt_key_(std::move(other.decrypt_key_)),
       encrypt_out_seq_(other.encrypt_out_seq_),
       encrypt_in_seq_(other.encrypt_in_seq_),
       send_timeout_ms_(other.send_timeout_ms_),
@@ -1130,6 +1132,7 @@ WsFramedStream& WsFramedStream::operator=(WsFramedStream&& other) noexcept {
         is_client_ = other.is_client_;
         local_addr_ = std::move(other.local_addr_);
         encrypt_key_ = std::move(other.encrypt_key_);
+        decrypt_key_ = std::move(other.decrypt_key_);
         encrypt_out_seq_ = other.encrypt_out_seq_;
         encrypt_in_seq_ = other.encrypt_in_seq_;
         send_timeout_ms_ = other.send_timeout_ms_;
@@ -1170,6 +1173,7 @@ void WsFramedStream::close() {
 
 void WsFramedStream::set_raw() {
     encrypt_key_.reset();
+    decrypt_key_.reset();
     encrypt_out_seq_ = 0;
     encrypt_in_seq_ = 0;
 }
@@ -1183,12 +1187,23 @@ void WsFramedStream::set_key(const std::vector<uint8_t>& key) {
         throw std::invalid_argument("secretbox key must be 32 bytes");
     }
     encrypt_key_ = key;
+    decrypt_key_ = key;
     encrypt_out_seq_ = 0;
     encrypt_in_seq_ = 0;
 }
 
 void WsFramedStream::set_key(const std::array<uint8_t, 32>& key) {
     encrypt_key_ = std::vector<uint8_t>(key.begin(), key.end());
+    decrypt_key_ = encrypt_key_;
+    encrypt_out_seq_ = 0;
+    encrypt_in_seq_ = 0;
+}
+
+void WsFramedStream::set_key_split(const std::vector<uint8_t>& key, bool is_initiator,
+                                   const KxTranscript& transcript) {
+    const auto split = StreamEncrypt::new_split(key, is_initiator, transcript);
+    encrypt_key_ = std::vector<uint8_t>(split.send_key.begin(), split.send_key.end());
+    decrypt_key_ = std::vector<uint8_t>(split.recv_key->begin(), split.recv_key->end());
     encrypt_out_seq_ = 0;
     encrypt_in_seq_ = 0;
 }
@@ -1368,10 +1383,10 @@ std::optional<std::vector<uint8_t>> WsFramedStream::next_impl(
                     "WebSocket text frame received after encryption was enabled");
             }
             if (encrypt_key_.has_value()) {
+                const auto& rk = decrypt_key_.has_value() ? *decrypt_key_ : *encrypt_key_;
                 const crypto::Nonce24 nonce = crypto::seq_nonce(encrypt_in_seq_++);
                 msg.payload =
-                    crypto::secretbox_open(msg.payload.data(), msg.payload.size(), nonce,
-                                           *encrypt_key_);
+                    crypto::secretbox_open(msg.payload.data(), msg.payload.size(), nonce, rk);
             }
             return msg.payload;
         }
