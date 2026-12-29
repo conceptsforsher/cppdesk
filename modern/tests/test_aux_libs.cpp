@@ -352,7 +352,7 @@ void test_portable_extraction_and_meta() {
     REQUIRE(!std::filesystem::exists(dropped_file));
 
     // Verify md5 skip behavior on write_to_file.
-    BinaryData same_file{md5_hex(raw1), compressed1, "./acme.exe"};
+    BinaryData same_file{md5_hex(raw2), compressed2, "./keep.txt"};
     REQUIRE(!same_file.write_to_file(extract_dir));
 
     // Launcher arg parsing and command construction.

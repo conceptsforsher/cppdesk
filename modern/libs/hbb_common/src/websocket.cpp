@@ -1079,7 +1079,7 @@ void WsFrameCodec::feed(const uint8_t* data, size_t len, std::vector<WsMessage>&
 
 std::vector<uint8_t> WsFrameCodec::encode_frame(uint8_t opcode,
                                                 const std::vector<uint8_t>& payload) const {
-    return build_ws_frame(/*fin=*/true, opcode, payload.data(), payload.size(), expect_mask_);
+    return build_ws_frame(/*fin=*/true, opcode, payload.data(), payload.size(), !expect_mask_);
 }
 
 std::vector<uint8_t> WsFrameCodec::encode_control(uint8_t opcode,
@@ -1087,7 +1087,7 @@ std::vector<uint8_t> WsFrameCodec::encode_control(uint8_t opcode,
     if (payload.size() > 125) {
         throw std::invalid_argument("Control frame payload exceeds 125 bytes");
     }
-    return build_ws_frame(/*fin=*/true, opcode, payload.data(), payload.size(), expect_mask_);
+    return build_ws_frame(/*fin=*/true, opcode, payload.data(), payload.size(), !expect_mask_);
 }
 
 // --- WsFramedStream ----------------------------------------------------------
