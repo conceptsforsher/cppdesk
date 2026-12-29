@@ -382,7 +382,7 @@ std::string expected_update_package_id(bool is_custom_client,
 
 std::vector<uint8_t> read_update_sidecar(const std::filesystem::path& path) {
     std::error_code ec;
-    const auto st = std::filesystem::symlink_metadata(path, ec);
+    const auto st = std::filesystem::symlink_status(path, ec);
     if (ec) throw std::runtime_error("failed to inspect update sidecar: " + path.string());
     if (!std::filesystem::is_regular_file(st)) {
         throw std::runtime_error("update sidecar is not a regular file: " + path.string());

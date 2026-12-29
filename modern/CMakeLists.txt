@@ -134,6 +134,7 @@ add_library(rustdesk_core_modern STATIC
     src/audio_resampler.cpp
     src/lan.cpp
     src/kcp_stream.cpp
+    src/trusted_devices.cpp
 )
 target_link_libraries(rustdesk_core_modern
     PUBLIC base_modern rustdesk_lang_modern
@@ -171,4 +172,5 @@ cppdesk_modern_test(test_common_modern tests/test_common_modern.cpp rustdesk_cor
 cppdesk_modern_test(test_custom_server_modern tests/test_custom_server.cpp rustdesk_core_modern)
 cppdesk_modern_test(test_core_utils_modern tests/test_core_utils.cpp rustdesk_core_modern)
 cppdesk_modern_test(test_updater_modern tests/test_updater.cpp rustdesk_core_modern ${SODIUM_LIBRARY})
+cppdesk_modern_test(test_trusted_devices_modern tests/test_trusted_devices.cpp rustdesk_core_modern)
 cppdesk_modern_test(test_modern_libs tests/test_modern_libs.cpp rustdesk_core_modern)

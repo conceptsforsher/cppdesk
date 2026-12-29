@@ -32,7 +32,7 @@ bool is_plain_update_filename(const std::string& name) {
 
 void remove_cached_update_artifact(const std::filesystem::path& path) {
     std::error_code ec;
-    const auto st = std::filesystem::symlink_metadata(path, ec);
+    const auto st = std::filesystem::symlink_status(path, ec);
     if (ec) return;
     if (std::filesystem::is_regular_file(st) || std::filesystem::is_symlink(st)) {
         std::filesystem::remove(path, ec);
@@ -44,7 +44,7 @@ void remove_cached_update_artifact(const std::filesystem::path& path) {
 
 std::optional<uint64_t> cached_update_artifact_size(const std::filesystem::path& path) {
     std::error_code ec;
-    const auto st = std::filesystem::symlink_metadata(path, ec);
+    const auto st = std::filesystem::symlink_status(path, ec);
     if (ec) return std::nullopt;
     if (std::filesystem::is_regular_file(st)) {
         return std::filesystem::file_size(path, ec);

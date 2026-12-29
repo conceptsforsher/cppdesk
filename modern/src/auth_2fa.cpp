@@ -233,7 +233,7 @@ TOTPInfo TOTPInfo::gen_totp_info(const std::string& name, size_t digits) {
 }
 
 std::string TOTPInfo::into_string() const {
-    const auto enc_secret = hbb_common::password_security::encrypt_vec_or_original(secret, "00", 1024);
+    const auto enc_secret = hbb_common::encrypt_vec_or_original(secret, "00", 1024);
     hbb_common::json::Array arr;
     arr.reserve(enc_secret.size());
     for (uint8_t b : enc_secret) arr.emplace_back(static_cast<uint64_t>(b));
@@ -264,7 +264,7 @@ Totp TOTPInfo::from_str(const std::string& data) {
         }
     }
     const auto [decrypted, success, _] =
-        hbb_common::password_security::decrypt_vec_or_original(info.secret, "00");
+        hbb_common::decrypt_vec_or_original(info.secret, "00");
     if (!success) {
         throw std::runtime_error("decrypt_vec_or_original 2fa secret failed");
     }
@@ -316,7 +316,7 @@ std::string TelegramBot::debug_string() const {
 
 std::string TelegramBot::into_string() const {
     std::vector<uint8_t> raw(token_str.begin(), token_str.end());
-    const auto enc = hbb_common::password_security::encrypt_vec_or_original(raw, "00", 1024);
+    const auto enc = hbb_common::encrypt_vec_or_original(raw, "00", 1024);
     hbb_common::json::Array arr;
     arr.reserve(enc.size());
     for (uint8_t b : enc) arr.emplace_back(static_cast<uint64_t>(b));
@@ -349,7 +349,7 @@ std::optional<TelegramBot> TelegramBot::get() {
         }
     }
     const auto [decrypted, success, _] =
-        hbb_common::password_security::decrypt_vec_or_original(bot.token, "00");
+        hbb_common::decrypt_vec_or_original(bot.token, "00");
     if (!success) {
         throw std::runtime_error("decrypt_vec_or_original telegram bot token failed");
     }
