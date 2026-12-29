@@ -65,6 +65,7 @@ public:
 
     // Direct Cairo paint entrypoint (invoked by GTK "draw" signal and testable offscreen).
     void paint(cairo_t* cr, int width, int height);
+    void set_on_shortcut_action(std::function<void(const std::string& action_id)> cb);
 
 private:
     static gboolean on_draw(GtkWidget* w, cairo_t* cr, gpointer user_data);
@@ -80,6 +81,7 @@ private:
     bool show_hud_ = false;
     uint32_t wb_color_ = 0xFFFF3333u;
     double wb_width_ = 3.0;
+    std::function<void(const std::string&)> on_shortcut_;
 };
 
 // Remote Desktop Session Window (modern/ui/remote_window.cpp).
@@ -163,6 +165,7 @@ public:
     void close();
     int32_t open_new_tab();
     void append_output(int32_t terminal_id, const std::string& text);
+    std::string terminal_text(int32_t terminal_id) const;
     size_t tab_count() const;
 
 private:

@@ -185,14 +185,18 @@ add_library(rustdesk_core_modern STATIC
     src/trusted_devices.cpp
     src/whiteboard.cpp
     src/hbbs_http.cpp
+    src/hbbs_sync.cpp
     src/keyboard.cpp
+    src/keyboard_shortcuts.cpp
     src/port_forward.cpp
     src/privacy_mode.cpp
     src/ipc.cpp
+    src/ipc_auth.cpp
     src/mcp_stdio.cpp
     src/rendezvous_mediator.cpp
     src/virtual_display_manager.cpp
     src/server/video_qos.cpp
+    src/server/static_refresh.cpp
     src/server/terminal_service.cpp
     src/server/login_failure_check.cpp
     src/server/services.cpp
@@ -212,9 +216,17 @@ add_library(rustdesk_core_modern STATIC
     src/ui_cm_interface.cpp
     src/tray_and_account.cpp
     src/core_main.cpp
-    src/platform/linux.cpp
-    src/platform/linux_desktop.cpp
 )
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_sources(rustdesk_core_modern PRIVATE
+        src/platform/linux.cpp
+        src/platform/linux_desktop.cpp
+    )
+elseif(WIN32)
+    target_sources(rustdesk_core_modern PRIVATE src/platform/windows.cpp)
+elseif(APPLE)
+    target_sources(rustdesk_core_modern PRIVATE src/platform/macos.cpp)
+endif()
 target_include_directories(rustdesk_core_modern PRIVATE ${XXHASH_INCLUDE_DIR})
 target_link_libraries(rustdesk_core_modern
     PUBLIC base_modern rustdesk_lang_modern clipboard_modern
@@ -304,6 +316,8 @@ cppdesk_modern_test(test_wave5b_ui_cli tests/test_wave5b_ui_cli.cpp rustdesk_cor
 if(GTK3_FOUND)
     cppdesk_modern_test(test_ui_gtk3_modern tests/test_ui_gtk3_modern.cpp rustdesk_ui_gtk_modern ${SODIUM_LIBRARY})
     cppdesk_modern_test(test_wave8_integration tests/test_wave8_integration.cpp rustdesk_ui_gtk_modern ${SODIUM_LIBRARY})
+    cppdesk_modern_test(test_ui_e2e_live tests/test_ui_e2e_live.cpp rustdesk_ui_gtk_modern ${SODIUM_LIBRARY})
 endif()
 cppdesk_modern_test(test_wave7_parity tests/test_wave7_parity.cpp rustdesk_core_modern ${SODIUM_LIBRARY})
 cppdesk_modern_test(test_wave9_full_stack_e2e tests/test_wave9_full_stack_e2e.cpp rustdesk_core_modern ${SODIUM_LIBRARY})
+cppdesk_modern_test(test_wave10_deep_parity tests/test_wave10_deep_parity.cpp rustdesk_core_modern)

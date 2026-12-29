@@ -3,6 +3,7 @@
 // framebuffer renderer with Whiteboard annotation overlay, remote cursor
 // compositing, Quality Monitor HUD, and full GDK mouse/keyboard forwarding.
 #include <rustdesk/ui/gtk_app.hpp>
+#include <rustdesk/keyboard_shortcuts.hpp>
 
 #include <gdk/gdkkeysyms.h>
 
@@ -110,6 +111,10 @@ void RemoteCanvasWidget::set_show_hud(bool show) {
 
 void RemoteCanvasWidget::set_whiteboard_color(uint32_t argb) { wb_color_ = argb; }
 void RemoteCanvasWidget::set_whiteboard_width(double width) { wb_width_ = width; }
+void RemoteCanvasWidget::set_on_shortcut_action(
+    std::function<void(const std::string& action_id)> cb) {
+    on_shortcut_ = std::move(cb);
+}
 
 std::pair<int32_t, int32_t> RemoteCanvasWidget::map_widget_to_remote(double wx, double wy) const {
     if (!controller_ || !drawing_area_) {
@@ -316,6 +321,26 @@ gboolean RemoteCanvasWidget::on_key(GtkWidget* /*w*/, GdkEventKey* ev, gpointer 
     auto* self = static_cast<RemoteCanvasWidget*>(user_data);
     if (!self->controller_) return FALSE;
     const bool down = (ev->type == GDK_KEY_PRESS);
+
+    // Check customizable local keyboard shortcuts on key-press before forwarding.
+    if (down && self->on_shortcut_) {
+        const auto bindings = keyboard::shortcuts::load_from_config();
+        if (bindings.enabled && !bindings.pass_through) {
+            if (const auto kname = keyboard::shortcuts::keysym_to_key_name(ev->keyval)) {
+                const bool alt = (ev->state & GDK_MOD1_MASK) != 0;
+                const bool ctrl = (ev->state & GDK_CONTROL_MASK) != 0;
+                const bool shift = (ev->state & GDK_SHIFT_MASK) != 0;
+                const bool cmd = (ev->state & GDK_SUPER_MASK) != 0;
+                const auto mods = keyboard::shortcuts::normalize_modifiers(alt, ctrl, shift, cmd);
+                if (const auto action =
+                        keyboard::shortcuts::match_normalized(*kname, mods, bindings)) {
+                    self->on_shortcut_(*action);
+                    return TRUE;
+                }
+            }
+        }
+    }
+
     if (auto ck = gdk_keyval_to_control(ev->keyval)) {
         (void)self->controller_->on_key_control(*ck, down, false);
         return TRUE;

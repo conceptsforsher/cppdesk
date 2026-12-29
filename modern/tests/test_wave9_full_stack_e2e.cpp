@@ -226,28 +226,33 @@ void run_wave9_full_stack_test() {
     std::cout << "[PASS] 2. ServerRecordingService auto-recording live desktop session\n";
 
     // --- 3. RustDesk 1.5.0+ CursorStore miss recovery + cache hit ---
+    auto count_test_cursor = [&]() -> size_t {
+        std::lock_guard<std::mutex> lk(cb_mu);
+        size_t n = 0;
+        for (const auto& c : got_cursors) {
+            if (c.id() == kTestCursorId) ++n;
+        }
+        return n;
+    };
+    const uint64_t misses_before = client.cursor_cache_misses();
+    const uint64_t hits_before = client.cursor_cache_hits();
+
     hbb::Message cid_msg;
     cid_msg.set_cursor_id(kTestCursorId);
     REQUIRE(server.send_message(conn_id, cid_msg));
     // Client should miss once, request_cursor_data, receive CursorData, cache it!
-    REQUIRE(wait_until([&]() {
-        std::lock_guard<std::mutex> lk(cb_mu);
-        return got_cursors.size() == 1;
-    }));
-    REQUIRE(client.cursor_cache_misses() == 1);
-    REQUIRE(client.cursor_cache_size() == 1);
+    REQUIRE(wait_until([&]() { return count_test_cursor() >= 1; }));
+    REQUIRE(client.cursor_cache_misses() == misses_before + 1);
+    REQUIRE(client.cursor_cache_size() >= 1);
     REQUIRE(client.current_cursor().has_value());
     REQUIRE(client.current_cursor()->id() == kTestCursorId);
     REQUIRE(client.current_cursor()->hotx() == 3 && client.current_cursor()->hoty() == 5);
 
     // Send the same cursor_id a second time -> served directly from CursorStore cache (hit)!
     REQUIRE(server.send_message(conn_id, cid_msg));
-    REQUIRE(wait_until([&]() {
-        std::lock_guard<std::mutex> lk(cb_mu);
-        return got_cursors.size() == 2;
-    }));
-    REQUIRE(client.cursor_cache_hits() == 1);
-    REQUIRE(client.cursor_cache_misses() == 1);
+    REQUIRE(wait_until([&]() { return count_test_cursor() >= 2; }));
+    REQUIRE(client.cursor_cache_hits() == hits_before + 1);
+    REQUIRE(client.cursor_cache_misses() == misses_before + 1);
     std::cout << "[PASS] 3. RustDesk 1.5.0+ CursorStore miss recovery & LRU cache hit\n";
 
     // --- 4. Live MS-RDPECLIP File Copy-Paste over Encrypted TCP ---

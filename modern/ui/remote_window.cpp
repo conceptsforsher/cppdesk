@@ -4,6 +4,7 @@
 // toolbar, embedded live Chat drawer, and File Transfer / Terminal / Port Forward
 // launchers (modern RustDesk v1.5.5 Flutter desktop remote page parity).
 #include <rustdesk/ui/gtk_app.hpp>
+#include <rustdesk/keyboard_shortcuts.hpp>
 
 #include <filesystem>
 #include <sstream>
@@ -27,6 +28,40 @@ RemoteSessionWindow::RemoteSessionWindow(std::shared_ptr<SessionController> cont
     gtk_box_pack_start(GTK_BOX(root), paned, TRUE, TRUE, 0);
 
     canvas_ = std::make_unique<RemoteCanvasWidget>(controller_.get());
+    canvas_->set_on_shortcut_action([this](const std::string& action) {
+        using namespace keyboard::shortcuts::action_id;
+        if (action == SEND_CTRL_ALT_DEL) {
+            (void)controller_->send_ctrl_alt_del();
+        } else if (action == INSERT_LOCK) {
+            (void)controller_->lock_remote_screen();
+        } else if (action == REFRESH) {
+            (void)controller_->refresh_video();
+        } else if (action == TOGGLE_CHAT && chat_box_) {
+            const gboolean vis = gtk_widget_get_visible(chat_box_);
+            gtk_widget_set_visible(chat_box_, vis ? FALSE : TRUE);
+        } else if (action == TOGGLE_QUALITY_MONITOR) {
+            auto s = controller_->settings();
+            s.show_quality_hud = !s.show_quality_hud;
+            controller_->apply_settings(s);
+            canvas_->set_show_hud(s.show_quality_hud);
+        } else if (action == SCREENSHOT) {
+            const auto out = std::filesystem::temp_directory_path() /
+                             ("cppdesk_shot_" + controller_->remote_id() + ".png");
+            (void)controller_->save_screenshot(out);
+        } else if (action == TOGGLE_BLOCK_INPUT) {
+            (void)controller_->toggle_block_input(!controller_->settings().block_remote_input);
+        } else if (action == TOGGLE_MUTE) {
+            auto s = controller_->settings();
+            s.enable_audio = !s.enable_audio;
+            controller_->apply_settings(s);
+        } else if (action == TOGGLE_VIEW_ONLY) {
+            auto s = controller_->settings();
+            s.view_only = !s.view_only;
+            controller_->apply_settings(s);
+        } else if (action == TOGGLE_VOICE_CALL) {
+            (void)controller_->raw_client().send_voice_call_request(true);
+        }
+    });
     gtk_paned_pack1(GTK_PANED(paned), canvas_->widget(), TRUE, FALSE);
 
     build_chat_drawer(paned);
@@ -106,6 +141,50 @@ void RemoteSessionWindow::build_toolbar(GtkWidget* parent_box) {
         this);
     gtk_box_pack_start(GTK_BOX(tb), qual_combo, FALSE, FALSE, 0);
 
+    // Codec selector (VP9 / AV1 / VP8 / H.264 / H.265).
+    GtkWidget* codec_combo = gtk_combo_box_text_new();
+    gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(codec_combo), "vp9", "VP9");
+    gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(codec_combo), "av1", "AV1");
+    gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(codec_combo), "vp8", "VP8");
+    gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(codec_combo), "h264", "H.264");
+    gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(codec_combo), "h265", "H.265");
+    gtk_combo_box_set_active(GTK_COMBO_BOX(codec_combo), 0);
+    g_signal_connect(
+        codec_combo, "changed",
+        G_CALLBACK(+[](GtkComboBox* cb, gpointer ud) {
+            auto* self = static_cast<RemoteSessionWindow*>(ud);
+            auto s = self->controller_->settings();
+            const int idx = gtk_combo_box_get_active(cb);
+            if (idx == 1) s.preferred_codec = scrap::CodecFormat::AV1;
+            else if (idx == 2) s.preferred_codec = scrap::CodecFormat::VP8;
+            else if (idx == 3) s.preferred_codec = scrap::CodecFormat::H264;
+            else if (idx == 4) s.preferred_codec = scrap::CodecFormat::H265;
+            else s.preferred_codec = scrap::CodecFormat::VP9;
+            self->controller_->apply_settings(s);
+        }),
+        this);
+    gtk_box_pack_start(GTK_BOX(tb), codec_combo, FALSE, FALSE, 0);
+
+    // Keyboard mode selector (Map / Translate / Legacy).
+    GtkWidget* kb_combo = gtk_combo_box_text_new();
+    gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(kb_combo), "map", tr("Map mode").c_str());
+    gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(kb_combo), "translate", tr("Translate mode").c_str());
+    gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(kb_combo), "legacy", tr("Legacy mode").c_str());
+    gtk_combo_box_set_active(GTK_COMBO_BOX(kb_combo), 0);
+    g_signal_connect(
+        kb_combo, "changed",
+        G_CALLBACK(+[](GtkComboBox* cb, gpointer ud) {
+            auto* self = static_cast<RemoteSessionWindow*>(ud);
+            auto s = self->controller_->settings();
+            const int idx = gtk_combo_box_get_active(cb);
+            if (idx == 1) s.keyboard_mode = keyboard::KeyboardMode::Translate;
+            else if (idx == 2) s.keyboard_mode = keyboard::KeyboardMode::Legacy;
+            else s.keyboard_mode = keyboard::KeyboardMode::Map;
+            self->controller_->apply_settings(s);
+        }),
+        this);
+    gtk_box_pack_start(GTK_BOX(tb), kb_combo, FALSE, FALSE, 0);
+
     // Core action buttons.
     add_btn(tr("Ctrl + Alt + Del"), G_CALLBACK(+[](GtkButton*, gpointer ud) {
         static_cast<RemoteSessionWindow*>(ud)->controller_->send_ctrl_alt_del();
@@ -143,6 +222,33 @@ void RemoteSessionWindow::build_toolbar(GtkWidget* parent_box) {
         const bool next = !self->controller_->settings().whiteboard_enabled;
         self->controller_->set_whiteboard_enabled(next);
         self->canvas_->queue_redraw();
+    }));
+
+    add_btn("Undo", G_CALLBACK(+[](GtkButton*, gpointer ud) {
+        auto* self = static_cast<RemoteSessionWindow*>(ud);
+        self->controller_->whiteboard_undo();
+        self->canvas_->queue_redraw();
+    }));
+
+    add_btn("Clear WB", G_CALLBACK(+[](GtkButton*, gpointer ud) {
+        auto* self = static_cast<RemoteSessionWindow*>(ud);
+        self->controller_->whiteboard_clear();
+        self->canvas_->queue_redraw();
+    }));
+
+    add_btn(tr("Voice Call"), G_CALLBACK(+[](GtkButton*, gpointer ud) {
+        (void)static_cast<RemoteSessionWindow*>(ud)->controller_->raw_client().send_voice_call_request(
+            true);
+    }));
+
+    add_btn(tr("Elevate"), G_CALLBACK(+[](GtkButton*, gpointer ud) {
+        (void)static_cast<RemoteSessionWindow*>(ud)->controller_->raw_client().send_elevation_request(
+            true);
+    }));
+
+    add_btn("+Virtual Display", G_CALLBACK(+[](GtkButton*, gpointer ud) {
+        auto* self = static_cast<RemoteSessionWindow*>(ud);
+        (void)self->controller_->toggle_virtual_display(0, true);
     }));
 
     add_btn("HUD", G_CALLBACK(+[](GtkButton*, gpointer ud) {
