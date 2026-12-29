@@ -913,8 +913,15 @@ void ServerConnection::handle_file_action(const hbb::FileAction& fa) {
             case hbb::FileAction::kReceive: {
                 // Client initiates uploading file(s) to server.
                 const auto& req = fa.receive();
-                const auto p = resolve_server_path(ctx_->auth.file_root_dir, req.path());
+                auto p = resolve_server_path(ctx_->auth.file_root_dir, req.path());
                 std::vector<hbb::FileEntry> entries(req.files().begin(), req.files().end());
+                std::error_code ec;
+                if (!entries.empty() && !entries[0].name().empty() &&
+                    (std::filesystem::is_directory(p, ec) ||
+                     p.filename() != entries[0].name())) {
+                    std::filesystem::create_directories(p, ec);
+                    p = base::fs::join_validated_path(p, entries[0].name());
+                }
                 auto job = base::fs::TransferJob::new_write(req.id(), p.string(),
                                                             std::move(entries));
                 job.set_file_num(req.file_num());

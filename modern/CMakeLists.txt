@@ -198,6 +198,10 @@ add_library(rustdesk_core_modern STATIC
     src/client/screenshot.cpp
     src/client/audio_playback.cpp
     src/client/client.cpp
+    src/ui_interface.cpp
+    src/ui_session_interface.cpp
+    src/ui_cm_interface.cpp
+    src/core_main.cpp
     src/platform/linux.cpp
 )
 target_include_directories(rustdesk_core_modern PRIVATE ${XXHASH_INCLUDE_DIR})
@@ -210,6 +214,12 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_link_libraries(rustdesk_core_modern
         PRIVATE X11::X11 ${XRANDR_LIBRARY} ${XFIXES_LIBRARY} ${PAM_LIBRARY} ${UTIL_LIBRARY})
 endif()
+
+# --- Main executable (cppdesk_modern) ---------------------------------------
+add_executable(cppdesk_modern
+    src/main.cpp
+)
+target_link_libraries(cppdesk_modern PRIVATE rustdesk_core_modern ${SODIUM_LIBRARY})
 
 # --- Tests ------------------------------------------------------------------
 include(CTest)
@@ -253,3 +263,4 @@ cppdesk_modern_test(test_clipboard_modern tests/test_clipboard_modern.cpp clipbo
 cppdesk_modern_test(test_wave3b_core tests/test_wave3b_core.cpp rustdesk_core_modern ${SODIUM_LIBRARY})
 cppdesk_modern_test(test_wave4a_server tests/test_wave4a_server.cpp rustdesk_core_modern)
 cppdesk_modern_test(test_client_server_e2e tests/test_client_server_e2e.cpp rustdesk_core_modern ${SODIUM_LIBRARY})
+cppdesk_modern_test(test_wave5b_ui_cli tests/test_wave5b_ui_cli.cpp rustdesk_core_modern ${SODIUM_LIBRARY})
